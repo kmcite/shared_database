@@ -66,19 +66,6 @@ class SharedDatabaseWindowsPlugin final
       const std::string &key) override;
   shared_database_windows_pigeon::ErrorOr<flutter::EncodableList>
   GetPreferences() override;
-  shared_database_windows_pigeon::ErrorOr<
-      shared_database_windows_pigeon::CollectionsWatchToken>
-  GetCollectionsWatchToken() override;
-  shared_database_windows_pigeon::ErrorOr<
-      shared_database_windows_pigeon::CollectionWatchToken>
-  GetCollectionWatchToken(const std::string &collection) override;
-  shared_database_windows_pigeon::ErrorOr<
-      shared_database_windows_pigeon::RecordWatchToken>
-  GetRecordWatchToken(const std::string &collection,
-                      const std::string &id) override;
-  shared_database_windows_pigeon::ErrorOr<
-      shared_database_windows_pigeon::PreferenceWatchToken>
-  GetPreferenceWatchToken(const std::string &key) override;
 
  private:
   // Every caller may create the shared store, so the plugin always

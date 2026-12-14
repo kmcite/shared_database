@@ -596,69 +596,6 @@ void SharedDatabaseHelper::DeleteCollection(const std::string& name) {
   sqlite3_finalize(stmt);
 }
 
-std::map<std::string, int64_t> SharedDatabaseHelper::GetCollectionsWatchToken() {
-  std::lock_guard<std::mutex> lock(mutex_);
-  std::map<std::string, int64_t> token;
-  int64_t count = 0;
-  int64_t fingerprint = 1;
-  sqlite3_stmt* stmt = nullptr;
-  SqlCheck(sqlite3_prepare_v2(db_,
-                              "SELECT name FROM collections ORDER BY name COLLATE "
-                              "NOCASE;",
-                              -1, &stmt, nullptr),
-           db_, "collections watch token");
-  while (sqlite3_step(stmt) == SQLITE_ROW) {
-    count++;
-    const unsigned char* name = sqlite3_column_text(stmt, 0);
-    const std::string text = name ? reinterpret_cast<const char*>(name) : "";
-    fingerprint = 31 * fingerprint + static_cast<int64_t>(std::hash<std::string>{}(text));
-  }
-  sqlite3_finalize(stmt);
-  token["count"] = count;
-  token["fingerprint"] = fingerprint;
-  return token;
-}
-
-std::map<std::string, int64_t> SharedDatabaseHelper::GetCollectionWatchToken(
-    const std::string& collection) {
-  std::lock_guard<std::mutex> lock(mutex_);
-  std::map<std::string, int64_t> token;
-  sqlite3_stmt* stmt = nullptr;
-  SqlCheck(sqlite3_prepare_v2(
-               db_,
-               "SELECT COUNT(*), IFNULL(MAX(updated_at), 0) FROM records "
-               "WHERE collection = ?;",
-               -1, &stmt, nullptr),
-           db_, "collection watch token");
-  sqlite3_bind_text(stmt, 1, collection.c_str(), -1, SQLITE_TRANSIENT);
-  if (sqlite3_step(stmt) == SQLITE_ROW) {
-    token["count"] = sqlite3_column_int64(stmt, 0);
-    token["maxUpdatedAt"] = sqlite3_column_int64(stmt, 1);
-  }
-  sqlite3_finalize(stmt);
-  return token;
-}
-
-RecordWatchToken SharedDatabaseHelper::GetRecordWatchToken(const std::string& collection,
-                                                    const std::string& id) {
-  std::lock_guard<std::mutex> lock(mutex_);
-  RecordWatchToken token;
-  sqlite3_stmt* stmt = nullptr;
-  SqlCheck(sqlite3_prepare_v2(
-               db_,
-               "SELECT updated_at FROM records WHERE collection = ? AND id = ?;",
-               -1, &stmt, nullptr),
-           db_, "record watch token");
-  sqlite3_bind_text(stmt, 1, collection.c_str(), -1, SQLITE_TRANSIENT);
-  sqlite3_bind_text(stmt, 2, id.c_str(), -1, SQLITE_TRANSIENT);
-  if (sqlite3_step(stmt) == SQLITE_ROW) {
-    token.exists = true;
-    token.updated_at = sqlite3_column_int64(stmt, 0);
-  }
-  sqlite3_finalize(stmt);
-  return token;
-}
-
 std::optional<std::string> SharedDatabaseHelper::GetPreferenceValue(
     const std::string& key) {
   std::lock_guard<std::mutex> lock(mutex_);
@@ -722,24 +659,6 @@ std::vector<std::string> SharedDatabaseHelper::ListPreferenceKeys() {
   }
   sqlite3_finalize(stmt);
   return keys;
-}
-
-RecordWatchToken SharedDatabaseHelper::GetPreferenceWatchToken(
-    const std::string& key) {
-  std::lock_guard<std::mutex> lock(mutex_);
-  RecordWatchToken token;
-  sqlite3_stmt* stmt = nullptr;
-  SqlCheck(sqlite3_prepare_v2(
-               db_, "SELECT updated_at FROM preferences WHERE key = ?;", -1,
-               &stmt, nullptr),
-           db_, "preference watch token");
-  sqlite3_bind_text(stmt, 1, key.c_str(), -1, SQLITE_TRANSIENT);
-  if (sqlite3_step(stmt) == SQLITE_ROW) {
-    token.exists = true;
-    token.updated_at = sqlite3_column_int64(stmt, 0);
-  }
-  sqlite3_finalize(stmt);
-  return token;
 }
 
 }  // namespace shared_database_windows

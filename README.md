@@ -2,13 +2,25 @@
 
 One SQLite database on the device, shared across your Flutter apps on **Android** and **Windows**.
 
-Add the package → call `SharedDatabase.open()` → use the API. No companion app, no host election, **no storage code or manifest edits in your app** — Android permissions live in `shared_database_android` and merge into your APK automatically.
+Add the package → call the API (e.g. `SharedDatabase.put`). The database opens on first use. No companion app, no host election, **no storage code or manifest edits in your app** — Android permissions live in `shared_database_android` and merge into your APK automatically.
 
 **Checklist**
 
 1. `shared_database` in `pubspec.yaml` (path or [GitHub](#1-dependency)).
-2. `WidgetsFlutterBinding.ensureInitialized()` then `await SharedDatabase.open()`.
-3. `flutter run` — accept the Android storage prompt once if shown.
+2. `WidgetsFlutterBinding.ensureInitialized()` in `main()` (required for Flutter plugins).
+3. `flutter run` — accept the Android storage prompt once if shown on the first API call.
+
+### Upgrading from 1.x
+
+**2.0** is a breaking Dart API release:
+
+| 1.x | 2.0 |
+|-----|-----|
+| `await SharedDatabase.open()` then `SharedDatabase.instance.put(...)` | `await SharedDatabase.put(...)` (or `await SharedDatabase.open()` optional warm-up) |
+| `db.getAll(...)` | `SharedDatabase.getAll(...)` |
+| `SharedDatabase.openHost()` | removed — use `open()` or lazy init |
+
+Native Pigeon contract and on-disk schema are unchanged.
 
 ---
 
@@ -53,15 +65,21 @@ flutter pub get
 import 'package:flutter/material.dart';
 import 'package:shared_database/shared_database.dart';
 
-Future<void> main() async {
+void main() {
   WidgetsFlutterBinding.ensureInitialized();
-  await SharedDatabase.open();
   runApp(const MyApp());
 }
 ```
 
+The first `SharedDatabase.*` call opens the native database and runs Android storage prep if needed. Optional warm-up in `main()`:
+
 ```dart
-final db = SharedDatabase.instance;
+await SharedDatabase.open(); // same as waiting for the first put/get
+```
+
+```dart
+await SharedDatabase.ensureCollection('orders');
+final id = await SharedDatabase.put('orders', {'total': 99});
 ```
 
 ### 3. Run
@@ -80,7 +98,7 @@ Rebuild natively after plugin Kotlin/C++ changes (not hot reload only).
 Every app that should share data:
 
 1. Depends on `shared_database`.
-2. Calls `await SharedDatabase.open()` on startup.
+2. Uses `SharedDatabase` static methods (or optional `await SharedDatabase.open()` to warm up early).
 3. Is installed on the **same device**.
 
 There is **no** special host app and **no** “open app X first” rule. Uninstalling one app does **not** delete the database (it lives on shared storage / ProgramData, not inside a single app’s private data).
@@ -112,9 +130,9 @@ There is **no** special host app and **no** “open app X first” rule. Uninsta
 |------|--------|
 | Manifest permissions | `shared_database_android/android/src/main/AndroidManifest.xml` (merged into host app) |
 | Runtime prompts | `SharedDatabaseStorageAccess` + `SharedDatabasePlugin` (`ActivityAware`) |
-| Trigger | First `await SharedDatabase.open()` while the app has a foreground `Activity` |
+| Trigger | First `SharedDatabase` API call while the app has a foreground `Activity` |
 
-**Flow when you call `SharedDatabase.open()`**
+**Flow on the first API call** (including optional `SharedDatabase.open()`)
 
 1. **Dart** — `prepareStorageAccess()` then `initialize()`.
 2. **Android ≤ 10** — system dialog for **Read/Write storage** if still needed.
@@ -129,19 +147,33 @@ Install every app that should share data on the **same device**. Each app must p
 
 ## Data API (summary)
 
+ObjectBox-style document API: **ids are `String`**, documents are **`Map<String, dynamic>`** (JSON).
+
 ```dart
-final db = SharedDatabase.instance;
+await SharedDatabase.ensureCollection('orders');
 
-await db.ensureCollection('orders');
-final id = await db.put('orders', {'total': 99});
-await db.patch('orders', id, {'status': 'paid'});
-final rows = await db.getAll('orders', limit: 50);
-await db.setPreference('theme', 'dark');
+// put — returns String id (or pass id: / data['id'] to upsert)
+final id = await SharedDatabase.put('orders', {'total': 99});
+await SharedDatabase.put('orders', {'total': 120}, id: id);
 
-db.watchCollection('orders').listen((records) { ... });
+// putMany — each map may include 'id' to upsert
+await SharedDatabase.putMany('orders', [
+  {'total': 10},
+  {'id': id, 'total': 120},
+]);
+
+// get / getAll — Map JSON with 'id' included
+final Map<String, dynamic>? order = await SharedDatabase.get('orders', id);
+final List<Map<String, dynamic>> rows =
+    await SharedDatabase.getAll('orders', limit: 50);
+
+await SharedDatabase.remove('orders', id);
+await SharedDatabase.patch('orders', id, {'status': 'paid'}); // optional merge
+
+await SharedDatabase.setPreference('theme', 'dark');
 ```
 
-See earlier sections in your codebase docs or `lib/src/shared_database.dart` for the full surface (preferences, `putMany`, admin `collectionsDetailed`, etc.).
+See `lib/src/shared_database.dart` for preferences and admin `collectionsDetailed`.
 
 ---
 
@@ -160,7 +192,7 @@ See earlier sections in your codebase docs or `lib/src/shared_database.dart` for
 |---------|--------|
 | `STORAGE_UNAVAILABLE` / `STORAGE_PERMISSION` (Android) | Run `open()` while the UI is visible (needs `Activity`). Accept storage / **All files access** when the plugin prompts — do not add permissions in the host app. Delete `Documents/dev.loner.shared_database` and retry if the file was left half-deleted. |
 | `Native plugin not linked` | `flutter pub get`, clean rebuild. |
-| `Call SharedDatabase.open() first` | Await `open()` in `main()` before using `instance`. |
+| Storage prompt never appears (Android) | First DB use should happen when an `Activity` is visible; call `await SharedDatabase.open()` from `main()` after the first frame if needed. |
 
 ---
 

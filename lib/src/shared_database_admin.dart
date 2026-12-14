@@ -1,4 +1,4 @@
-/// Host-console types (manager app / `openHost()`).
+/// Host-console types (manager app / `collectionsDetailed()`).
 class DatabaseOverview {
   const DatabaseOverview({
     required this.collectionCount,

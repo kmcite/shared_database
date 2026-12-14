@@ -137,45 +137,4 @@ class SharedDatabasePlugin :
     }
 
     override fun getPreferences(): List<String> = helper().listPreferenceKeys()
-
-    override fun getCollectionsWatchToken(): CollectionsWatchToken {
-        val token = helper().getCollectionsWatchToken()
-        return CollectionsWatchToken(
-            count = token["count"]?.toLong() ?: 0L,
-            fingerprint = token["fingerprint"]?.toLong() ?: 0L,
-            forceRefresh = false,
-        )
-    }
-
-    override fun getCollectionWatchToken(collection: String): CollectionWatchToken {
-        val token = helper().getCollectionWatchToken(collection)
-        return CollectionWatchToken(
-            count = token["count"]?.toLong() ?: 0L,
-            maxUpdatedAt = token["maxUpdatedAt"]?.toLong() ?: 0L,
-            forceRefresh = false,
-        )
-    }
-
-    override fun getRecordWatchToken(
-        collection: String,
-        id: String,
-    ): RecordWatchToken {
-        val token = helper().getRecordWatchToken(collection, id)
-        val exists = token["exists"] as? Boolean ?: false
-        return RecordWatchToken(
-            exists = exists,
-            updatedAt = (token["updatedAt"] as? Number)?.toLong(),
-            forceRefresh = false,
-        )
-    }
-
-    override fun getPreferenceWatchToken(key: String): PreferenceWatchToken {
-        val token = helper().getPreferenceWatchToken(key)
-        val exists = token["exists"] as? Boolean ?: false
-        return PreferenceWatchToken(
-            exists = exists,
-            updatedAt = (token["updatedAt"] as? Number)?.toLong(),
-            forceRefresh = false,
-        )
-    }
 }

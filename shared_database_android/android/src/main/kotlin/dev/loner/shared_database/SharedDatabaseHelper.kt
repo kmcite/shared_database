@@ -246,60 +246,6 @@ class SharedDatabaseHelper(
         return id
     }
 
-    fun getCollectionsWatchToken(): Map<String, Long> {
-        val db = readableDatabase
-        var count = 0
-        var fingerprint = 1
-        db.rawQuery(
-            "SELECT name FROM collections ORDER BY name COLLATE NOCASE",
-            null,
-        ).use { cursor ->
-            while (cursor.moveToNext()) {
-                count++
-                fingerprint = 31 * fingerprint + cursor.getString(0).hashCode()
-            }
-        }
-        return mapOf(
-            "count" to count.toLong(),
-            "fingerprint" to fingerprint.toLong(),
-        )
-    }
-
-    fun getCollectionWatchToken(collection: String): Map<String, Long> {
-        val db = readableDatabase
-        db.rawQuery(
-            """
-            SELECT COUNT(*), IFNULL(MAX(updated_at), 0)
-            FROM records WHERE collection = ?
-            """.trimIndent(),
-            arrayOf(collection),
-        ).use { cursor ->
-            check(cursor.moveToFirst())
-            return mapOf(
-                "count" to cursor.getLong(0),
-                "maxUpdatedAt" to cursor.getLong(1),
-            )
-        }
-    }
-
-    fun getRecordWatchToken(collection: String, id: String): Map<String, Any?> {
-        val db = readableDatabase
-        db.rawQuery(
-            """
-            SELECT updated_at FROM records WHERE collection = ? AND id = ?
-            """.trimIndent(),
-            arrayOf(collection, id),
-        ).use { cursor ->
-            if (!cursor.moveToFirst()) {
-                return mapOf("exists" to false)
-            }
-            return mapOf(
-                "exists" to true,
-                "updatedAt" to cursor.getLong(0),
-            )
-        }
-    }
-
     fun getRecords(
         collection: String,
         limit: Int? = null,
@@ -386,21 +332,6 @@ class SharedDatabaseHelper(
             }
         }
         return keys
-    }
-
-    fun getPreferenceWatchToken(key: String): Map<String, Any?> {
-        readableDatabase.rawQuery(
-            "SELECT updated_at FROM preferences WHERE key = ?",
-            arrayOf(key),
-        ).use { cursor ->
-            if (!cursor.moveToFirst()) {
-                return mapOf("exists" to false)
-            }
-            return mapOf(
-                "exists" to true,
-                "updatedAt" to cursor.getLong(0),
-            )
-        }
     }
 
     fun getRecord(collection: String, id: String): Map<String, String>? {

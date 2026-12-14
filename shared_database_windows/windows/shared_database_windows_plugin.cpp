@@ -13,11 +13,8 @@ namespace shared_database_windows {
 namespace {
 
 using shared_database_windows_pigeon::CollectionData;
-using shared_database_windows_pigeon::CollectionWatchToken;
-using shared_database_windows_pigeon::CollectionsWatchToken;
 using shared_database_windows_pigeon::ErrorOr;
 using shared_database_windows_pigeon::FlutterError;
-using shared_database_windows_pigeon::PreferenceWatchToken;
 using shared_database_windows_pigeon::RecordData;
 using shared_database_windows_pigeon::RecordPutRequest;
 
@@ -218,49 +215,6 @@ ErrorOr<flutter::EncodableList> SharedDatabaseWindowsPlugin::GetPreferences() {
     list.push_back(flutter::EncodableValue(key));
   }
   return ErrorOr<flutter::EncodableList>(list);
-}
-
-ErrorOr<CollectionsWatchToken>
-SharedDatabaseWindowsPlugin::GetCollectionsWatchToken() {
-  const auto token = SharedDatabaseHelper::Instance().GetCollectionsWatchToken();
-  return ErrorOr<CollectionsWatchToken>(CollectionsWatchToken(
-      token.at("count"), token.at("fingerprint"), false));
-}
-
-ErrorOr<CollectionWatchToken>
-SharedDatabaseWindowsPlugin::GetCollectionWatchToken(
-    const std::string &collection) {
-  const auto token =
-      SharedDatabaseHelper::Instance().GetCollectionWatchToken(collection);
-  return ErrorOr<CollectionWatchToken>(CollectionWatchToken(
-      token.at("count"), token.at("maxUpdatedAt"), false));
-}
-
-ErrorOr<shared_database_windows_pigeon::RecordWatchToken>
-SharedDatabaseWindowsPlugin::GetRecordWatchToken(
-    const std::string &collection, const std::string &id) {
-  const auto token =
-      SharedDatabaseHelper::Instance().GetRecordWatchToken(collection, id);
-  if (!token.exists) {
-    return ErrorOr<shared_database_windows_pigeon::RecordWatchToken>(
-        shared_database_windows_pigeon::RecordWatchToken(false, false));
-  }
-  const int64_t updated_at = token.updated_at;
-  return ErrorOr<shared_database_windows_pigeon::RecordWatchToken>(
-      shared_database_windows_pigeon::RecordWatchToken(true, &updated_at,
-                                                       false));
-}
-
-ErrorOr<PreferenceWatchToken>
-SharedDatabaseWindowsPlugin::GetPreferenceWatchToken(const std::string &key) {
-  const auto token =
-      SharedDatabaseHelper::Instance().GetPreferenceWatchToken(key);
-  if (!token.exists) {
-    return ErrorOr<PreferenceWatchToken>(PreferenceWatchToken(false, false));
-  }
-  const int64_t updated_at = token.updated_at;
-  return ErrorOr<PreferenceWatchToken>(
-      PreferenceWatchToken(true, &updated_at, false));
 }
 
 }  // namespace shared_database_windows

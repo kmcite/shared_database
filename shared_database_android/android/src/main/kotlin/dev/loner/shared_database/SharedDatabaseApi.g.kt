@@ -348,186 +348,6 @@ data class CollectionData (
     return "CollectionData(name=$name, createdAt=$createdAt, createdByPackage=$createdByPackage, recordCount=$recordCount)"
   }
 }
-
-/** Generated class from Pigeon that represents data sent in messages. */
-data class CollectionsWatchToken (
-  val count: Long,
-  val fingerprint: Long,
-  val forceRefresh: Boolean
-)
- {
-  companion object {
-    fun fromList(pigeonVar_list: List<Any?>): CollectionsWatchToken {
-      val count = pigeonVar_list[0] as Long
-      val fingerprint = pigeonVar_list[1] as Long
-      val forceRefresh = pigeonVar_list[2] as Boolean
-      return CollectionsWatchToken(count, fingerprint, forceRefresh)
-    }
-  }
-  fun toList(): List<Any?> {
-    return listOf(
-      count,
-      fingerprint,
-      forceRefresh,
-    )
-  }
-  override fun equals(other: Any?): Boolean {
-    if (other == null || other.javaClass != javaClass) {
-      return false
-    }
-    if (this === other) {
-      return true
-    }
-    val other = other as CollectionsWatchToken
-    return SharedDatabaseApiPigeonUtils.deepEquals(this.count, other.count) && SharedDatabaseApiPigeonUtils.deepEquals(this.fingerprint, other.fingerprint) && SharedDatabaseApiPigeonUtils.deepEquals(this.forceRefresh, other.forceRefresh)
-  }
-
-  override fun hashCode(): Int {
-    var result = javaClass.hashCode()
-    result = 31 * result + SharedDatabaseApiPigeonUtils.deepHash(this.count)
-    result = 31 * result + SharedDatabaseApiPigeonUtils.deepHash(this.fingerprint)
-    result = 31 * result + SharedDatabaseApiPigeonUtils.deepHash(this.forceRefresh)
-    return result
-  }
-  override fun toString(): String {
-    return "CollectionsWatchToken(count=$count, fingerprint=$fingerprint, forceRefresh=$forceRefresh)"
-  }
-}
-
-/** Generated class from Pigeon that represents data sent in messages. */
-data class CollectionWatchToken (
-  val count: Long,
-  val maxUpdatedAt: Long,
-  val forceRefresh: Boolean
-)
- {
-  companion object {
-    fun fromList(pigeonVar_list: List<Any?>): CollectionWatchToken {
-      val count = pigeonVar_list[0] as Long
-      val maxUpdatedAt = pigeonVar_list[1] as Long
-      val forceRefresh = pigeonVar_list[2] as Boolean
-      return CollectionWatchToken(count, maxUpdatedAt, forceRefresh)
-    }
-  }
-  fun toList(): List<Any?> {
-    return listOf(
-      count,
-      maxUpdatedAt,
-      forceRefresh,
-    )
-  }
-  override fun equals(other: Any?): Boolean {
-    if (other == null || other.javaClass != javaClass) {
-      return false
-    }
-    if (this === other) {
-      return true
-    }
-    val other = other as CollectionWatchToken
-    return SharedDatabaseApiPigeonUtils.deepEquals(this.count, other.count) && SharedDatabaseApiPigeonUtils.deepEquals(this.maxUpdatedAt, other.maxUpdatedAt) && SharedDatabaseApiPigeonUtils.deepEquals(this.forceRefresh, other.forceRefresh)
-  }
-
-  override fun hashCode(): Int {
-    var result = javaClass.hashCode()
-    result = 31 * result + SharedDatabaseApiPigeonUtils.deepHash(this.count)
-    result = 31 * result + SharedDatabaseApiPigeonUtils.deepHash(this.maxUpdatedAt)
-    result = 31 * result + SharedDatabaseApiPigeonUtils.deepHash(this.forceRefresh)
-    return result
-  }
-  override fun toString(): String {
-    return "CollectionWatchToken(count=$count, maxUpdatedAt=$maxUpdatedAt, forceRefresh=$forceRefresh)"
-  }
-}
-
-/** Generated class from Pigeon that represents data sent in messages. */
-data class RecordWatchToken (
-  val exists: Boolean,
-  val updatedAt: Long? = null,
-  val forceRefresh: Boolean
-)
- {
-  companion object {
-    fun fromList(pigeonVar_list: List<Any?>): RecordWatchToken {
-      val exists = pigeonVar_list[0] as Boolean
-      val updatedAt = pigeonVar_list[1] as Long?
-      val forceRefresh = pigeonVar_list[2] as Boolean
-      return RecordWatchToken(exists, updatedAt, forceRefresh)
-    }
-  }
-  fun toList(): List<Any?> {
-    return listOf(
-      exists,
-      updatedAt,
-      forceRefresh,
-    )
-  }
-  override fun equals(other: Any?): Boolean {
-    if (other == null || other.javaClass != javaClass) {
-      return false
-    }
-    if (this === other) {
-      return true
-    }
-    val other = other as RecordWatchToken
-    return SharedDatabaseApiPigeonUtils.deepEquals(this.exists, other.exists) && SharedDatabaseApiPigeonUtils.deepEquals(this.updatedAt, other.updatedAt) && SharedDatabaseApiPigeonUtils.deepEquals(this.forceRefresh, other.forceRefresh)
-  }
-
-  override fun hashCode(): Int {
-    var result = javaClass.hashCode()
-    result = 31 * result + SharedDatabaseApiPigeonUtils.deepHash(this.exists)
-    result = 31 * result + SharedDatabaseApiPigeonUtils.deepHash(this.updatedAt)
-    result = 31 * result + SharedDatabaseApiPigeonUtils.deepHash(this.forceRefresh)
-    return result
-  }
-  override fun toString(): String {
-    return "RecordWatchToken(exists=$exists, updatedAt=$updatedAt, forceRefresh=$forceRefresh)"
-  }
-}
-
-/** Generated class from Pigeon that represents data sent in messages. */
-data class PreferenceWatchToken (
-  val exists: Boolean,
-  val updatedAt: Long? = null,
-  val forceRefresh: Boolean
-)
- {
-  companion object {
-    fun fromList(pigeonVar_list: List<Any?>): PreferenceWatchToken {
-      val exists = pigeonVar_list[0] as Boolean
-      val updatedAt = pigeonVar_list[1] as Long?
-      val forceRefresh = pigeonVar_list[2] as Boolean
-      return PreferenceWatchToken(exists, updatedAt, forceRefresh)
-    }
-  }
-  fun toList(): List<Any?> {
-    return listOf(
-      exists,
-      updatedAt,
-      forceRefresh,
-    )
-  }
-  override fun equals(other: Any?): Boolean {
-    if (other == null || other.javaClass != javaClass) {
-      return false
-    }
-    if (this === other) {
-      return true
-    }
-    val other = other as PreferenceWatchToken
-    return SharedDatabaseApiPigeonUtils.deepEquals(this.exists, other.exists) && SharedDatabaseApiPigeonUtils.deepEquals(this.updatedAt, other.updatedAt) && SharedDatabaseApiPigeonUtils.deepEquals(this.forceRefresh, other.forceRefresh)
-  }
-
-  override fun hashCode(): Int {
-    var result = javaClass.hashCode()
-    result = 31 * result + SharedDatabaseApiPigeonUtils.deepHash(this.exists)
-    result = 31 * result + SharedDatabaseApiPigeonUtils.deepHash(this.updatedAt)
-    result = 31 * result + SharedDatabaseApiPigeonUtils.deepHash(this.forceRefresh)
-    return result
-  }
-  override fun toString(): String {
-    return "PreferenceWatchToken(exists=$exists, updatedAt=$updatedAt, forceRefresh=$forceRefresh)"
-  }
-}
 private open class SharedDatabaseApiPigeonCodec : StandardMessageCodec() {
   override fun readValueOfType(type: Byte, buffer: ByteBuffer): Any? {
     return when (type) {
@@ -546,26 +366,6 @@ private open class SharedDatabaseApiPigeonCodec : StandardMessageCodec() {
           CollectionData.fromList(it)
         }
       }
-      132.toByte() -> {
-        (readValue(buffer) as? List<Any?>)?.let {
-          CollectionsWatchToken.fromList(it)
-        }
-      }
-      133.toByte() -> {
-        (readValue(buffer) as? List<Any?>)?.let {
-          CollectionWatchToken.fromList(it)
-        }
-      }
-      134.toByte() -> {
-        (readValue(buffer) as? List<Any?>)?.let {
-          RecordWatchToken.fromList(it)
-        }
-      }
-      135.toByte() -> {
-        (readValue(buffer) as? List<Any?>)?.let {
-          PreferenceWatchToken.fromList(it)
-        }
-      }
       else -> super.readValueOfType(type, buffer)
     }
   }
@@ -581,22 +381,6 @@ private open class SharedDatabaseApiPigeonCodec : StandardMessageCodec() {
       }
       is CollectionData -> {
         stream.write(131)
-        writeValue(stream, value.toList())
-      }
-      is CollectionsWatchToken -> {
-        stream.write(132)
-        writeValue(stream, value.toList())
-      }
-      is CollectionWatchToken -> {
-        stream.write(133)
-        writeValue(stream, value.toList())
-      }
-      is RecordWatchToken -> {
-        stream.write(134)
-        writeValue(stream, value.toList())
-      }
-      is PreferenceWatchToken -> {
-        stream.write(135)
         writeValue(stream, value.toList())
       }
       else -> super.writeValue(stream, value)
@@ -634,10 +418,6 @@ interface SharedDatabaseApi {
   fun setPreferenceValue(key: String, value: String)
   fun removePreference(key: String)
   fun getPreferences(): List<String>
-  fun getCollectionsWatchToken(): CollectionsWatchToken
-  fun getCollectionWatchToken(collection: String): CollectionWatchToken
-  fun getRecordWatchToken(collection: String, id: String): RecordWatchToken
-  fun getPreferenceWatchToken(key: String): PreferenceWatchToken
 
   companion object {
     /** The codec used by SharedDatabaseApi. */
@@ -956,73 +736,6 @@ interface SharedDatabaseApi {
           channel.setMessageHandler { _, reply ->
             val wrapped: List<Any?> = try {
               listOf(api.getPreferences())
-            } catch (exception: Throwable) {
-              SharedDatabaseApiPigeonUtils.wrapError(exception)
-            }
-            reply.reply(wrapped)
-          }
-        } else {
-          channel.setMessageHandler(null)
-        }
-      }
-      run {
-        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.shared_database.SharedDatabaseApi.getCollectionsWatchToken$separatedMessageChannelSuffix", codec)
-        if (api != null) {
-          channel.setMessageHandler { _, reply ->
-            val wrapped: List<Any?> = try {
-              listOf(api.getCollectionsWatchToken())
-            } catch (exception: Throwable) {
-              SharedDatabaseApiPigeonUtils.wrapError(exception)
-            }
-            reply.reply(wrapped)
-          }
-        } else {
-          channel.setMessageHandler(null)
-        }
-      }
-      run {
-        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.shared_database.SharedDatabaseApi.getCollectionWatchToken$separatedMessageChannelSuffix", codec)
-        if (api != null) {
-          channel.setMessageHandler { message, reply ->
-            val args = message as List<Any?>
-            val collectionArg = args[0] as String
-            val wrapped: List<Any?> = try {
-              listOf(api.getCollectionWatchToken(collectionArg))
-            } catch (exception: Throwable) {
-              SharedDatabaseApiPigeonUtils.wrapError(exception)
-            }
-            reply.reply(wrapped)
-          }
-        } else {
-          channel.setMessageHandler(null)
-        }
-      }
-      run {
-        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.shared_database.SharedDatabaseApi.getRecordWatchToken$separatedMessageChannelSuffix", codec)
-        if (api != null) {
-          channel.setMessageHandler { message, reply ->
-            val args = message as List<Any?>
-            val collectionArg = args[0] as String
-            val idArg = args[1] as String
-            val wrapped: List<Any?> = try {
-              listOf(api.getRecordWatchToken(collectionArg, idArg))
-            } catch (exception: Throwable) {
-              SharedDatabaseApiPigeonUtils.wrapError(exception)
-            }
-            reply.reply(wrapped)
-          }
-        } else {
-          channel.setMessageHandler(null)
-        }
-      }
-      run {
-        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.shared_database.SharedDatabaseApi.getPreferenceWatchToken$separatedMessageChannelSuffix", codec)
-        if (api != null) {
-          channel.setMessageHandler { message, reply ->
-            val args = message as List<Any?>
-            val keyArg = args[0] as String
-            val wrapped: List<Any?> = try {
-              listOf(api.getPreferenceWatchToken(keyArg))
             } catch (exception: Throwable) {
               SharedDatabaseApiPigeonUtils.wrapError(exception)
             }

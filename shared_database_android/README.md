@@ -16,13 +16,13 @@ Declared in this module’s `android/src/main/AndroidManifest.xml` (Gradle **mer
 | `WRITE_EXTERNAL_STORAGE` (max SDK 28) | Runtime prompt on older APIs when needed |
 | `MANAGE_EXTERNAL_STORAGE` | Android 11+: opens **All files access** settings when the shared Documents path needs it |
 
-Requested at runtime via `SharedDatabasePermissionCoordinator` when Dart calls `SharedDatabase.open()`.
+Requested at runtime via `SharedDatabasePermissionCoordinator` on the first Dart API call (including optional `SharedDatabase.open()`).
 File probes live in `SharedDatabasePathIo`; creation in `SharedDatabaseFiles`.
 
 ## Host app checklist
 
 1. Add `shared_database` to `pubspec.yaml`.
-2. `await SharedDatabase.open()` before using the API (e.g. in `main()` or first frame with an `Activity`).
+2. Use static methods (`SharedDatabase.put`, etc.). First call must have a foreground `Activity` on Android for storage prompts (or warm up with `await SharedDatabase.open()` after the first frame).
 3. Rebuild the APK after plugin updates (`flutter clean` if native code changed).
 
 Nothing else on Android.

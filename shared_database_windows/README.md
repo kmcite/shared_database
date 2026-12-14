@@ -9,7 +9,7 @@ Windows backend for [`shared_database`](../README.md).
 ## Host app checklist
 
 1. Add `shared_database` to `pubspec.yaml` (this package is pulled in automatically).
-2. `await SharedDatabase.open()` in `main()` before using `SharedDatabase.instance`.
+2. Call any static API (e.g. `SharedDatabase.put`); optional `await SharedDatabase.open()` in `main()` to warm up early.
 3. Full rebuild after native plugin changes (`flutter clean` if needed).
 
 No manifest or permission steps on Windows.

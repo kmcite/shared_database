@@ -83,16 +83,6 @@ abstract class SharedDatabaseApi {
   void removePreference(String key);
 
   List<String> getPreferences();
-
-  // — Watch Tokens (Polling & Reactive Streams) —
-
-  CollectionsWatchToken getCollectionsWatchToken();
-
-  CollectionWatchToken getCollectionWatchToken(String collection);
-
-  RecordWatchToken getRecordWatchToken(String collection, String id);
-
-  PreferenceWatchToken getPreferenceWatchToken(String key);
 }
 
 class RecordPutRequest {
@@ -137,52 +127,4 @@ class CollectionData {
   int createdAt;
   String createdByPackage;
   int recordCount;
-}
-
-class CollectionsWatchToken {
-  CollectionsWatchToken({
-    required this.count,
-    required this.fingerprint,
-    required this.forceRefresh,
-  });
-
-  int count;
-  int fingerprint;
-  bool forceRefresh;
-}
-
-class CollectionWatchToken {
-  CollectionWatchToken({
-    required this.count,
-    required this.maxUpdatedAt,
-    required this.forceRefresh,
-  });
-
-  int count;
-  int maxUpdatedAt;
-  bool forceRefresh;
-}
-
-class RecordWatchToken {
-  RecordWatchToken({
-    required this.exists,
-    required this.updatedAt,
-    required this.forceRefresh,
-  });
-
-  bool exists;
-  int? updatedAt;
-  bool forceRefresh;
-}
-
-class PreferenceWatchToken {
-  PreferenceWatchToken({
-    required this.exists,
-    required this.updatedAt,
-    required this.forceRefresh,
-  });
-
-  bool exists;
-  int? updatedAt;
-  bool forceRefresh;
 }

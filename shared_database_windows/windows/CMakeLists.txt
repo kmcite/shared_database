@@ -26,13 +26,22 @@ list(APPEND PLUGIN_SOURCES
   "shared_database_helper.h"
 )
 
-include(FetchContent)
-FetchContent_Declare(
-  sqlite_amalgamation
-  URL https://www.sqlite.org/2024/sqlite-amalgamation-3460100.zip
-  DOWNLOAD_EXTRACT_TIMESTAMP TRUE
-)
-FetchContent_MakeAvailable(sqlite_amalgamation)
+# Prefer a vendored amalgamation so Windows builds do not depend on sqlite.org
+# being reachable during CMake configure (FetchContent downloads often fail on
+# flaky TLS / networks). Fall back to FetchContent when the vendor tree is absent.
+set(SQLITE_VENDOR_DIR "${CMAKE_CURRENT_SOURCE_DIR}/third_party/sqlite-amalgamation-3460100")
+if(EXISTS "${SQLITE_VENDOR_DIR}/sqlite3.c")
+  set(sqlite_amalgamation_SOURCE_DIR "${SQLITE_VENDOR_DIR}")
+  message(STATUS "Using vendored SQLite amalgamation at ${SQLITE_VENDOR_DIR}")
+else()
+  include(FetchContent)
+  FetchContent_Declare(
+    sqlite_amalgamation
+    URL https://www.sqlite.org/2024/sqlite-amalgamation-3460100.zip
+    DOWNLOAD_EXTRACT_TIMESTAMP TRUE
+  )
+  FetchContent_MakeAvailable(sqlite_amalgamation)
+endif()
 
 add_library(sqlite3 STATIC "${sqlite_amalgamation_SOURCE_DIR}/sqlite3.c")
 target_include_directories(sqlite3 PUBLIC "${sqlite_amalgamation_SOURCE_DIR}")

@@ -7,18 +7,19 @@ import 'package:uuid/uuid.dart';
 import 'pigeon/shared_database_api.g.dart';
 import 'shared_database_admin.dart';
 import 'shared_database_exception.dart';
-part 'shared_database_watch.dart';
 
 /// Single API for the on-device shared SQLite database (Android & Windows).
+///
+/// All operations are static. The database opens on the first call — you do
+/// not need [open] unless you want to warm up during startup (e.g. before UI).
 class SharedDatabase {
   SharedDatabase._();
-
-  static final SharedDatabase instance = SharedDatabase._();
 
   static final SharedDatabaseApi _api = SharedDatabaseApi();
   static const _uuid = Uuid();
 
   static bool _initialized = false;
+  static Future<void>? _initFuture;
 
   /// Writes stay serialized; reads may run concurrently (WAL-safe).
   static Future<void> _writeChain = Future<void>.value();
@@ -35,29 +36,26 @@ class SharedDatabase {
     return completer.future;
   }
 
-  Object? _collectionsWatchToken;
-  final Map<String, Object?> _collectionWatchToken = {};
-  final Map<String, Object?> _recordWatchToken = {};
-  final Map<String, Object?> _preferenceWatchToken = {};
-
-  /// Default polling interval for [watchCollection], [watchRecord], etc.
-  static const defaultWatchInterval = Duration(seconds: 2);
-
   // — Setup —
 
-  /// Connects to the shared database. Every API method works for every app —
-  /// on Android every app opens the same file under public Documents; on Windows
-  /// it uses the shared file under ProgramData.
+  /// Eagerly connects to the shared database (optional).
+  ///
+  /// If you skip this, the first [put], [getAll], or any other API call runs
+  /// the same initialization.
   ///
   /// Throws [SharedDatabaseException] when the native plugin is not linked.
-  static Future<SharedDatabase> open() async {
-    await _initialize();
-    return instance;
-  }
+  static Future<void> open() => _ensureReady();
 
-  /// @Deprecated Use [open]. Kept for source compatibility.
-  @Deprecated('Use SharedDatabase.open() — there is no host/client split.')
-  static Future<SharedDatabase> openHost() => open();
+  /// Waits until [prepareStorageAccess] and native [initialize] have completed.
+  static Future<void> _ensureReady() async {
+    if (_initialized) return;
+    try {
+      await (_initFuture ??= _initialize());
+    } catch (error) {
+      _initFuture = null;
+      rethrow;
+    }
+  }
 
   static Future<void> _initialize() async {
     try {
@@ -86,332 +84,208 @@ class SharedDatabase {
     _initialized = true;
   }
 
-  void _checkInitialized() {
-    if (!_initialized) {
-      throw StateError(
-        'Call SharedDatabase.open() first.',
-      );
-    }
-  }
-
   // — Collections —
 
-  Future<void> ensureCollection(String name) async {
-    _checkInitialized();
+  static Future<void> ensureCollection(String name) async {
+    await _ensureReady();
     await _invokeWrite<void>(() => _api.ensureCollection(name));
   }
 
   /// Rename a collection and move its records.
-  Future<void> renameCollection(String from, String to) async {
-    _checkInitialized();
+  static Future<void> renameCollection(String from, String to) async {
+    await _ensureReady();
     await _invokeWrite<void>(
       () => _api.renameCollection(from: from, to: to),
     );
-    _collectionsWatchToken = null;
-    _collectionWatchToken.remove(from);
-    _collectionWatchToken.remove(to);
   }
 
   /// Delete a collection and all of its records.
-  Future<void> removeCollection(String name) async {
-    _checkInitialized();
+  static Future<void> removeCollection(String name) async {
+    await _ensureReady();
     await _invokeWrite<void>(() => _api.removeCollection(name));
-    _invalidateWatchTokens(collection: name);
-    _collectionsWatchToken = null;
   }
 
-  // — Records —
+  // — Records (ObjectBox-style: put / putMany / get / getAll / remove) —
 
-  /// Upserts a record (creates or updates when [id] already exists).
-  /// Returns the record id — auto-generated when [id] is omitted.
-  Future<String> put(
+  /// Upserts a document. Returns its [String] id.
+  ///
+  /// Id resolution: explicit [id] → `data['id']` if a [String] → new UUID.
+  /// The `id` key is not stored inside the JSON body (it is re-added on [get]).
+  static Future<String> put(
     String collection,
     Map<String, dynamic> data, {
     String? id,
   }) async {
-    _checkInitialized();
-    final recordId = id ?? _uuid.v4();
+    await _ensureReady();
+    final recordId = _resolveId(id, data);
+    final payload = _payloadForStorage(data);
     await _invokeWrite<String>(
       () => _api.put(
         collection: collection,
         id: recordId,
-        dataJson: jsonEncode(data),
+        dataJson: jsonEncode(payload),
       ),
     );
-    _invalidateWatchTokens(collection: collection, recordId: recordId);
     return recordId;
   }
 
-  /// Batch upserts multiple records in a single native transaction.
-  /// Returns the record ids in the same order — auto-generated when a
-  /// record's `id` is null.
-  Future<List<String>> putMany(
+  /// Batch upserts in one native transaction. Returns ids in the same order.
+  ///
+  /// For each map, id comes from `data['id']` when it is a [String];
+  /// otherwise a new UUID is generated. The `id` key is not stored in JSON.
+  static Future<List<String>> putMany(
     String collection,
-    List<({String? id, Map<String, dynamic> data})> records,
+    List<Map<String, dynamic>> records,
   ) async {
-    _checkInitialized();
-    final requests = records
-        .map(
-          (r) => RecordPutRequest(
-            id: r.id ?? _uuid.v4(),
-            dataJson: jsonEncode(r.data),
-          ),
-        )
-        .toList();
+    await _ensureReady();
+    final resolvedIds = <String>[];
+    final requests = <RecordPutRequest>[];
+    for (final data in records) {
+      final recordId = _resolveId(null, data);
+      resolvedIds.add(recordId);
+      requests.add(
+        RecordPutRequest(
+          id: recordId,
+          dataJson: jsonEncode(_payloadForStorage(data)),
+        ),
+      );
+    }
     final ids = (await _invokeWrite<List<String>>(
           () => _api.putMany(collection: collection, records: requests),
         )) ??
-        const <String>[];
-    _invalidateWatchTokens(collection: collection);
+        resolvedIds;
     return ids;
   }
 
   /// Partially updates an existing record: top-level keys of [data] are
   /// merged into the stored JSON (patch values win). Returns the record id.
-  Future<String> patch(
+  ///
+  /// `id` inside [data] is ignored for the body merge.
+  static Future<String> patch(
     String collection,
     String id,
     Map<String, dynamic> data,
   ) async {
-    _checkInitialized();
+    await _ensureReady();
     await _invokeWrite<String>(
       () => _api.patch(
         collection: collection,
         id: id,
-        dataJson: jsonEncode(data),
+        dataJson: jsonEncode(_payloadForStorage(data)),
       ),
     );
-    _invalidateWatchTokens(collection: collection, recordId: id);
     return id;
   }
 
-  Future<void> removeById(String collection, String id) async {
-    _checkInitialized();
+  /// Removes the record with [id] from [collection].
+  static Future<void> remove(String collection, String id) async {
+    await _ensureReady();
     await _invokeWrite<void>(() => _api.removeById(collection, id));
-    _invalidateWatchTokens(collection: collection, recordId: id);
   }
 
   /// Removes every record in [collection]; the collection itself is kept.
-  Future<void> removeAll(String collection) async {
-    _checkInitialized();
+  static Future<void> removeAll(String collection) async {
+    await _ensureReady();
     await _invokeWrite<void>(() => _api.removeAll(collection));
-    _invalidateWatchTokens(collection: collection);
   }
 
   // — Preferences —
 
   /// Returns the stored value for [key], or null when unset.
-  Future<String?> getPreference(String key) async {
-    _checkInitialized();
+  static Future<String?> getPreference(String key) async {
+    await _ensureReady();
     return _api.getPreferenceValue(key);
   }
 
-  Future<void> setPreference(String key, String value) async {
-    _checkInitialized();
+  static Future<void> setPreference(String key, String value) async {
+    await _ensureReady();
     await _invokeWrite<void>(
       () => _api.setPreferenceValue(key: key, value: value),
     );
-    _preferenceWatchToken.remove(key);
   }
 
-  Future<void> removePreference(String key) async {
-    _checkInitialized();
+  static Future<void> removePreference(String key) async {
+    await _ensureReady();
     await _invokeWrite<void>(() => _api.removePreference(key));
-    _preferenceWatchToken.remove(key);
   }
 
   /// All preference keys currently stored.
-  Future<List<String>> getPreferenceKeys() async {
-    _checkInitialized();
+  static Future<List<String>> getPreferenceKeys() async {
+    await _ensureReady();
     return _api.getPreferences();
   }
 
   // — Reads —
 
-  Future<List<String>> listCollections() async {
-    _checkInitialized();
+  static Future<List<String>> listCollections() async {
+    await _ensureReady();
     return _api.getCollections();
   }
 
-  Future<List<SharedRecord>> getAll(
+  /// All documents in [collection] as JSON maps.
+  ///
+  /// Each map is the stored document plus an `id` field (the record id).
+  static Future<List<Map<String, dynamic>>> getAll(
     String collection, {
     int? limit,
     int? offset,
   }) async {
-    _checkInitialized();
+    await _ensureReady();
     return (await _api.getAll(
       collection: collection,
       limit: limit,
       offset: offset,
     ))
-        .map(_recordFromDto)
+        .map(_mapFromDto)
         .toList();
   }
 
-  Future<SharedRecord?> getById(String collection, String id) async {
-    _checkInitialized();
-    final dto = await _api.getById(collection, id);
-    return dto == null ? null : _recordFromDto(dto);
-  }
-
-  // — Watch (async polling) —
-
-  Stream<List<String>> watchCollections({
-    Duration interval = defaultWatchInterval,
-  }) {
-    _checkInitialized();
-    return _sharedDatabasePollingStream<List<String>>(
-      multiplexKey: 'collections',
-      interval: interval,
-      shouldFetch: _collectionsWatchShouldFetch,
-      fetch: listCollections,
-      hasChanged: _stringListChanged,
-    );
-  }
-
-  Stream<List<SharedRecord>> watchCollection(
-    String collection, {
-    Duration interval = defaultWatchInterval,
-  }) {
-    _checkInitialized();
-    return _sharedDatabasePollingStream<List<SharedRecord>>(
-      multiplexKey: 'collection::$collection',
-      interval: interval,
-      shouldFetch: () => _collectionWatchShouldFetch(collection),
-      fetch: () => getAll(collection),
-      hasChanged: _sharedRecordsChanged,
-    );
-  }
-
-  Stream<SharedRecord?> watchRecord(
+  /// One document by [id], or null if missing.
+  ///
+  /// The map is the stored JSON plus an `id` field (same as [id]).
+  static Future<Map<String, dynamic>?> get(
     String collection,
-    String id, {
-    Duration interval = defaultWatchInterval,
-  }) {
-    _checkInitialized();
-    return _sharedDatabasePollingStream<SharedRecord?>(
-      multiplexKey: 'record::$collection::$id',
-      interval: interval,
-      shouldFetch: () => _recordWatchShouldFetch(collection, id),
-      fetch: () => getById(collection, id),
-      hasChanged: _recordChanged,
-    );
-  }
-
-  /// Emits the current value, then re-emits whenever it changes.
-  Stream<String?> watchPreference(
-    String key, {
-    Duration interval = defaultWatchInterval,
-  }) {
-    _checkInitialized();
-    return _sharedDatabasePollingStream<String?>(
-      multiplexKey: 'preference::$key',
-      interval: interval,
-      shouldFetch: () => _preferenceWatchShouldFetch(key),
-      fetch: () => getPreference(key),
-      hasChanged: _nullableStringChanged,
-    );
+    String id,
+  ) async {
+    await _ensureReady();
+    final dto = await _api.getById(collection, id);
+    return dto == null ? null : _mapFromDto(dto);
   }
 
   // — Collections detail (console UI) —
 
-  Future<List<CollectionInfo>> collectionsDetailed() async {
-    _checkInitialized();
+  static Future<List<CollectionInfo>> collectionsDetailed() async {
+    await _ensureReady();
     final dtos = await _api.getCollectionsDetailed();
     return dtos.map(_collectionInfoFromDto).toList();
   }
 
-  // — Watch tokens —
-
-  Future<bool> _collectionsWatchShouldFetch() async {
-    try {
-      final token = await _api.getCollectionsWatchToken();
-      if (token.forceRefresh) return true;
-      if (_collectionsWatchToken == token) return false;
-      _collectionsWatchToken = token;
-      return true;
-    } on MissingPluginException {
-      return true;
-    } on PlatformException catch (e) {
-      if (e.code == 'notImplemented') return true;
-      rethrow;
-    }
+  static String _resolveId(String? id, Map<String, dynamic> data) {
+    if (id != null) return id;
+    final fromData = data['id'];
+    if (fromData is String && fromData.isNotEmpty) return fromData;
+    return _uuid.v4();
   }
 
-  Future<bool> _collectionWatchShouldFetch(String collection) async {
-    try {
-      final token = await _api.getCollectionWatchToken(collection);
-      if (token.forceRefresh) return true;
-      final prev = _collectionWatchToken[collection];
-      if (prev == token) return false;
-      _collectionWatchToken[collection] = token;
-      return true;
-    } on MissingPluginException {
-      return true;
-    } on PlatformException catch (e) {
-      if (e.code == 'notImplemented') return true;
-      rethrow;
-    }
+  /// JSON body without the reserved `id` key (id lives on the row).
+  static Map<String, dynamic> _payloadForStorage(Map<String, dynamic> data) {
+    if (!data.containsKey('id')) return data;
+    final copy = Map<String, dynamic>.from(data);
+    copy.remove('id');
+    return copy;
   }
 
-  Future<bool> _recordWatchShouldFetch(String collection, String id) async {
-    try {
-      final token = await _api.getRecordWatchToken(collection, id);
-      if (token.forceRefresh) return true;
-      final key = _recordKey(collection, id);
-      final prev = _recordWatchToken[key];
-      if (prev == token) return false;
-      _recordWatchToken[key] = token;
-      return true;
-    } on MissingPluginException {
-      return true;
-    } on PlatformException catch (e) {
-      if (e.code == 'notImplemented') return true;
-      rethrow;
-    }
+  /// Stored JSON fields plus authoritative `id`.
+  static Map<String, dynamic> _mapFromDto(RecordData dto) {
+    final data = jsonDecode(dto.dataJson);
+    final map = data is Map
+        ? Map<String, dynamic>.from(data)
+        : <String, dynamic>{};
+    map['id'] = dto.id;
+    return map;
   }
 
-  Future<bool> _preferenceWatchShouldFetch(String key) async {
-    try {
-      final token = await _api.getPreferenceWatchToken(key);
-      if (token.forceRefresh) return true;
-      final prev = _preferenceWatchToken[key];
-      if (prev == token) return false;
-      _preferenceWatchToken[key] = token;
-      return true;
-    } on MissingPluginException {
-      return true;
-    } on PlatformException catch (e) {
-      if (e.code == 'notImplemented') return true;
-      rethrow;
-    }
-  }
-
-  void _invalidateWatchTokens({String? collection, String? recordId}) {
-    _collectionsWatchToken = null;
-    if (collection != null) {
-      _collectionWatchToken.remove(collection);
-      if (recordId != null) {
-        _recordWatchToken.remove(_recordKey(collection, recordId));
-      }
-    }
-  }
-
-  static String _recordKey(String collection, String id) => '$collection::$id';
-
-  SharedRecord _recordFromDto(RecordData dto) {
-    final map = jsonDecode(dto.dataJson) as Map<String, dynamic>;
-    return SharedRecord(
-      id: dto.id,
-      data: map,
-      createdAt: dto.createdAt,
-      updatedAt: dto.updatedAt,
-      createdBy: dto.createdBy,
-      updatedBy: dto.updatedBy,
-    );
-  }
-
-  CollectionInfo _collectionInfoFromDto(CollectionData dto) {
+  static CollectionInfo _collectionInfoFromDto(CollectionData dto) {
     return CollectionInfo(
       name: dto.name,
       createdAt: dto.createdAt,
@@ -419,23 +293,4 @@ class SharedDatabase {
       recordCount: dto.recordCount,
     );
   }
-}
-
-/// One JSON document in a collection.
-class SharedRecord {
-  const SharedRecord({
-    required this.id,
-    required this.data,
-    this.createdAt,
-    this.updatedAt,
-    this.createdBy,
-    this.updatedBy,
-  });
-
-  final String id;
-  final Map<String, dynamic> data;
-  final int? createdAt;
-  final int? updatedAt;
-  final String? createdBy;
-  final String? updatedBy;
 }

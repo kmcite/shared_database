@@ -30,11 +30,6 @@ struct CollectionDetail {
   int record_count = 0;
 };
 
-struct RecordWatchToken {
-  bool exists = false;
-  int64_t updated_at = 0;
-};
-
 class SharedDatabaseHelper {
  public:
   static SharedDatabaseHelper& Instance();
@@ -58,11 +53,6 @@ class SharedDatabaseHelper {
   /// Shallow-merges patch_json top-level keys into the stored record data.
   std::string PatchRecord(const std::string& collection, const std::string& id,
                           const std::string& patch_json);
-  std::map<std::string, int64_t> GetCollectionsWatchToken();
-  std::map<std::string, int64_t> GetCollectionWatchToken(
-      const std::string& collection);
-  RecordWatchToken GetRecordWatchToken(const std::string& collection,
-                                       const std::string& id);
   std::vector<RecordRow> GetRecords(const std::string& collection,
                                     std::optional<int64_t> limit = std::nullopt,
                                     std::optional<int64_t> offset = std::nullopt);
@@ -79,7 +69,6 @@ class SharedDatabaseHelper {
   void SetPreferenceValue(const std::string& key, const std::string& value);
   void RemovePreference(const std::string& key);
   std::vector<std::string> ListPreferenceKeys();
-  RecordWatchToken GetPreferenceWatchToken(const std::string& key);
 
   void RenameCollection(const std::string& from, const std::string& to);
   void DeleteCollection(const std::string& name);

@@ -1,5 +1,27 @@
 # Changelog
 
+## 2.1.0
+
+### Changed
+- **Dart API** — ObjectBox-style document surface: `put` / `putMany` / `get` / `getAll` / `remove`.
+- `get` / `getAll` / `watchRecord` / `watchCollection` return `Map<String, dynamic>` JSON (with `id` included), not `SharedRecord`.
+- `putMany` takes `List<Map<String, dynamic>>` (optional `id` key per map).
+
+### Breaking
+- Renamed `getById` → `get`, `removeById` → `remove`.
+- Removed `SharedRecord`; reads return maps.
+- `putMany` no longer uses `({String? id, Map data})` records — pass maps (and optional `id` inside each map).
+
+## 2.0.0+9
+
+### Changed
+- **Dart API** — all data methods are **static** (`SharedDatabase.put`, `getAll`, `watchCollection`, etc.). The native database initializes lazily on the first call; `await SharedDatabase.open()` is optional warm-up only.
+
+### Breaking
+- Removed `SharedDatabase.instance` and instance methods — use static calls (e.g. `SharedDatabase.put`).
+- `SharedDatabase.open()` now returns `Future<void>` (no singleton).
+- Removed `SharedDatabase.openHost()`.
+
 ## 1.7.0+8
 
 ### Changed
