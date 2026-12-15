@@ -78,8 +78,12 @@ await SharedDatabase.open(); // same as waiting for the first put/get
 ```
 
 ```dart
-await SharedDatabase.ensureCollection('orders');
-final id = await SharedDatabase.put('orders', {'total': 99});
+import 'dart:convert';
+import 'package:shared_database/shared_database.dart';
+
+final id = await SharedDatabase.put(
+  SharedRecord('orders', jsonEncode({'total': 99})),
+);
 ```
 
 ### 3. Run
@@ -120,7 +124,7 @@ There is **no** special host app and **no** “open app X first” rule. Uninsta
 | Skip in your app | Why |
 |------------------|-----|
 | Storage permissions in `AndroidManifest.xml` | Declared in **`shared_database_android`** and merged by Gradle |
-| `permission_handler` / custom storage UI | Plugin runs `prepareStorageAccess()` before opening the DB |
+| `permission_handler` / custom storage UI | Plugin runs `open()` (storage access + DB open) on the first call |
 | ContentProvider wiring | Not used — direct file on shared storage |
 | Companion / host APK | Any app with this dependency shares the same file |
 
@@ -134,7 +138,7 @@ There is **no** special host app and **no** “open app X first” rule. Uninsta
 
 **Flow on the first API call** (including optional `SharedDatabase.open()`)
 
-1. **Dart** — `prepareStorageAccess()` then `initialize()`.
+1. **Dart** — `open()` (storage access + database open in one call).
 2. **Android ≤ 10** — system dialog for **Read/Write storage** if still needed.
 3. **Android 11+** — if the shared Documents path is not usable yet, the plugin opens system **All files access** for your app (`MANAGE_EXTERNAL_STORAGE`); grant it once per app that uses this package.
 4. **Direct file** — `Documents/dev.loner.shared_database/shared.db` (same path in Shop, Companion, or any other dependent).
@@ -147,33 +151,41 @@ Install every app that should share data on the **same device**. Each app must p
 
 ## Data API (summary)
 
-ObjectBox-style document API: **ids are `String`**, documents are **`Map<String, dynamic>`** (JSON).
+Document API built on two exported DTOs — **`SharedRecord`** (one document) and **`SharedCollection`** (collection metadata).
 
 ```dart
-await SharedDatabase.ensureCollection('orders');
+import 'dart:convert';
+import 'package:shared_database/shared_database.dart';
 
-// put — returns String id (or pass id: / data['id'] to upsert)
-final id = await SharedDatabase.put('orders', {'total': 99});
-await SharedDatabase.put('orders', {'total': 120}, id: id);
+// put — returns the record id (generated when id is null)
+final id = await SharedDatabase.put(
+  SharedRecord('orders', jsonEncode({'total': 99})),
+);
+// upsert: pass the same id again
+await SharedDatabase.put(SharedRecord('orders', '{"total":120}', id));
 
-// putMany — each map may include 'id' to upsert
-await SharedDatabase.putMany('orders', [
-  {'total': 10},
-  {'id': id, 'total': 120},
+// putMany — records may span collections; ids come back in order
+await SharedDatabase.putMany([
+  SharedRecord('orders', '{"total":10}'),
+  SharedRecord('orders', '{"total":120}', id),
 ]);
 
-// get / getAll — Map JSON with 'id' included
-final Map<String, dynamic>? order = await SharedDatabase.get('orders', id);
-final List<Map<String, dynamic>> rows =
-    await SharedDatabase.getAll('orders', limit: 50);
+// get / getAll — SharedRecord with metadata populated; decode dataJson yourself
+final SharedRecord? order =
+    await SharedDatabase.getById(SharedRecord.byId('orders', id));
+final List<SharedRecord> rows =
+    await SharedDatabase.getAll('orders', 50, 0);
 
-await SharedDatabase.remove('orders', id);
-await SharedDatabase.patch('orders', id, {'status': 'paid'}); // optional merge
+await SharedDatabase.patch(SharedRecord('orders', '{"status":"paid"}', id));
+await SharedDatabase.removeById(SharedRecord.byId('orders', id));
 
-await SharedDatabase.setPreference('theme', 'dark');
+await SharedDatabase.setPreference(SharedPreference('theme', 'dark'));
+
+// collections — created implicitly on first record access
+final List<SharedCollection> all = await SharedDatabase.getCollections();
 ```
 
-See `lib/src/shared_database.dart` for preferences and admin `collectionsDetailed`.
+The record id lives on `SharedRecord.id` — it is not stored inside `dataJson`. On reads, `createdAt` / `updatedAt` / `createdBy` / `updatedBy` are populated. All DTOs have `copyWith`; use `SharedRecord.byId(collection, id)` for id-only operations like `getById`/`removeById`. See `lib/src/shared_database.dart` for preferences and collection management.
 
 ---
 

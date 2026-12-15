@@ -1,5 +1,22 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+- Pigeon contract rework: `SharedRecord` is the single record DTO in both directions (replaces `RecordPutRequest`/`RecordData`); `CollectionData` renamed to `SharedCollection`; new `SharedPreference` DTO carries key/value plus updatedAt/updatedBy metadata.
+- `getCollections()` / `getCollectionsDetailed()` merged into one `getCollections()` returning `List<SharedCollection>`; preferences now return full entries instead of bare keys/values.
+- `prepareStorageAccess()` + `initialize()` merged into a single `open()`.
+- `ensureCollection()` removed - collections are created implicitly by any record access (reads and writes).
+- All API parameters are positional; `put`/`patch` take a `SharedRecord`, `putMany` takes `List<SharedRecord>` (grouped per collection natively, one transaction each).
+- Public DTO layer (`lib/src/shared_types.dart`): `SharedRecord`/`SharedCollection`/`SharedPreference` with positional constructors, `final` fields, `copyWith`, and `SharedRecord.byId` for id-only operations. Generated wire types stay internal.
+- Removed unused `plugin_platform_interface` and `uuid` dependencies (record ids are generated natively).
+
+### Breaking
+- Public API now mirrors the pigeon API: `get` -> `getById`, `remove` -> `removeById`, `collections`/`collectionsDetailed` -> `getCollections`; `listCollections()` and `ensureCollection()` removed.
+- `removeById`/`getById` take a `SharedRecord` (use `SharedRecord.byId`); `removeCollection`/`renameCollection` take a `SharedCollection`; `setPreference` takes a `SharedPreference`.
+- Reads return DTOs with `dataJson` strings instead of decoded `Map<String, dynamic>`; the id lives on `SharedRecord.id`, not inside the JSON.
+- Regenerate native bindings: `dart run pigeon --input pigeons/shared_database_api.dart`.
+
 ## 2.1.0
 
 ### Changed

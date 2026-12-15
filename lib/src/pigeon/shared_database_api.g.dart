@@ -97,80 +97,34 @@ int _deepHash(Object? value) {
 }
 
 
-class RecordPutRequest {
-  RecordPutRequest({
+/// Wire DTO for a single record. See [SharedDatabaseApi] for field semantics.
+class SharedRecord {
+  SharedRecord({
     this.id,
-    required this.dataJson,
-  });
-
-  String? id;
-
-  String dataJson;
-
-  List<Object?> _toList() {
-    return <Object?>[
-      id,
-      dataJson,
-    ];
-  }
-
-  Object encode() {
-    return _toList();  }
-
-  static RecordPutRequest decode(Object result) {
-    result as List<Object?>;
-    return RecordPutRequest(
-      id: result[0] as String?,
-      dataJson: result[1]! as String,
-    );
-  }
-
-  @override
-  // ignore: avoid_equals_and_hash_code_on_mutable_classes
-  bool operator ==(Object other) {
-    if (other is! RecordPutRequest || other.runtimeType != runtimeType) {
-      return false;
-    }
-    if (identical(this, other)) {
-      return true;
-    }
-    return _deepEquals(id, other.id) && _deepEquals(dataJson, other.dataJson);
-  }
-
-  @override
-  // ignore: avoid_equals_and_hash_code_on_mutable_classes
-  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
-
-  @override
-  String toString() {
-    return 'RecordPutRequest(id: $id, dataJson: $dataJson)';
-  }
-}
-
-class RecordData {
-  RecordData({
-    required this.id,
     required this.collection,
     required this.dataJson,
-    required this.createdAt,
-    required this.updatedAt,
-    required this.createdBy,
-    required this.updatedBy,
+    this.createdAt,
+    this.updatedAt,
+    this.createdBy,
+    this.updatedBy,
   });
 
-  String id;
+  /// Record id. Null on write → native generates one; always set on reads.
+  String? id;
 
   String collection;
 
+  /// JSON document body (the stored fields, without the reserved `id` key).
   String dataJson;
 
-  int createdAt;
+  /// Read-only metadata — populated by reads, ignored on writes.
+  int? createdAt;
 
-  int updatedAt;
+  int? updatedAt;
 
-  String createdBy;
+  String? createdBy;
 
-  String updatedBy;
+  String? updatedBy;
 
   List<Object?> _toList() {
     return <Object?>[
@@ -187,23 +141,23 @@ class RecordData {
   Object encode() {
     return _toList();  }
 
-  static RecordData decode(Object result) {
+  static SharedRecord decode(Object result) {
     result as List<Object?>;
-    return RecordData(
-      id: result[0]! as String,
+    return SharedRecord(
+      id: result[0] as String?,
       collection: result[1]! as String,
       dataJson: result[2]! as String,
-      createdAt: result[3]! as int,
-      updatedAt: result[4]! as int,
-      createdBy: result[5]! as String,
-      updatedBy: result[6]! as String,
+      createdAt: result[3] as int?,
+      updatedAt: result[4] as int?,
+      createdBy: result[5] as String?,
+      updatedBy: result[6] as String?,
     );
   }
 
   @override
   // ignore: avoid_equals_and_hash_code_on_mutable_classes
   bool operator ==(Object other) {
-    if (other is! RecordData || other.runtimeType != runtimeType) {
+    if (other is! SharedRecord || other.runtimeType != runtimeType) {
       return false;
     }
     if (identical(this, other)) {
@@ -218,12 +172,75 @@ class RecordData {
 
   @override
   String toString() {
-    return 'RecordData(id: $id, collection: $collection, dataJson: $dataJson, createdAt: $createdAt, updatedAt: $updatedAt, createdBy: $createdBy, updatedBy: $updatedBy)';
+    return 'SharedRecord(id: $id, collection: $collection, dataJson: $dataJson, createdAt: $createdAt, updatedAt: $updatedAt, createdBy: $createdBy, updatedBy: $updatedBy)';
   }
 }
 
-class CollectionData {
-  CollectionData({
+/// Wire DTO for a single preference entry. See [SharedDatabaseApi] for field
+/// semantics.
+class SharedPreference {
+  SharedPreference({
+    required this.key,
+    required this.value,
+    this.updatedAt,
+    this.updatedBy,
+  });
+
+  String key;
+
+  String value;
+
+  /// Read-only metadata — populated by reads, ignored on writes.
+  int? updatedAt;
+
+  String? updatedBy;
+
+  List<Object?> _toList() {
+    return <Object?>[
+      key,
+      value,
+      updatedAt,
+      updatedBy,
+    ];
+  }
+
+  Object encode() {
+    return _toList();  }
+
+  static SharedPreference decode(Object result) {
+    result as List<Object?>;
+    return SharedPreference(
+      key: result[0]! as String,
+      value: result[1]! as String,
+      updatedAt: result[2] as int?,
+      updatedBy: result[3] as String?,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! SharedPreference || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(key, other.key) && _deepEquals(value, other.value) && _deepEquals(updatedAt, other.updatedAt) && _deepEquals(updatedBy, other.updatedBy);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'SharedPreference(key: $key, value: $value, updatedAt: $updatedAt, updatedBy: $updatedBy)';
+  }
+}
+
+class SharedCollection {
+  SharedCollection({
     required this.name,
     required this.createdAt,
     required this.createdByPackage,
@@ -250,9 +267,9 @@ class CollectionData {
   Object encode() {
     return _toList();  }
 
-  static CollectionData decode(Object result) {
+  static SharedCollection decode(Object result) {
     result as List<Object?>;
-    return CollectionData(
+    return SharedCollection(
       name: result[0]! as String,
       createdAt: result[1]! as int,
       createdByPackage: result[2]! as String,
@@ -263,7 +280,7 @@ class CollectionData {
   @override
   // ignore: avoid_equals_and_hash_code_on_mutable_classes
   bool operator ==(Object other) {
-    if (other is! CollectionData || other.runtimeType != runtimeType) {
+    if (other is! SharedCollection || other.runtimeType != runtimeType) {
       return false;
     }
     if (identical(this, other)) {
@@ -278,7 +295,7 @@ class CollectionData {
 
   @override
   String toString() {
-    return 'CollectionData(name: $name, createdAt: $createdAt, createdByPackage: $createdByPackage, recordCount: $recordCount)';
+    return 'SharedCollection(name: $name, createdAt: $createdAt, createdByPackage: $createdByPackage, recordCount: $recordCount)';
   }
 }
 
@@ -290,13 +307,13 @@ class _PigeonCodec extends StandardMessageCodec {
     if (value is int) {
       buffer.putUint8(4);
       buffer.putInt64(value);
-    }    else if (value is RecordPutRequest) {
+    }    else if (value is SharedRecord) {
       buffer.putUint8(129);
       writeValue(buffer, value.encode());
-    }    else if (value is RecordData) {
+    }    else if (value is SharedPreference) {
       buffer.putUint8(130);
       writeValue(buffer, value.encode());
-    }    else if (value is CollectionData) {
+    }    else if (value is SharedCollection) {
       buffer.putUint8(131);
       writeValue(buffer, value.encode());
     } else {
@@ -308,11 +325,11 @@ class _PigeonCodec extends StandardMessageCodec {
   Object? readValueOfType(int type, ReadBuffer buffer) {
     switch (type) {
       case 129:
-        return RecordPutRequest.decode(readValue(buffer)!);
+        return SharedRecord.decode(readValue(buffer)!);
       case 130:
-        return RecordData.decode(readValue(buffer)!);
+        return SharedPreference.decode(readValue(buffer)!);
       case 131:
-        return CollectionData.decode(readValue(buffer)!);
+        return SharedCollection.decode(readValue(buffer)!);
       default:
         return super.readValueOfType(type, buffer);
     }
@@ -336,28 +353,15 @@ class SharedDatabaseApi {
   final String pigeonVar_messageChannelSuffix;
 
 
-  /// Android: runtime storage / all-files access for the shared Documents path.
-  /// Windows: no-op (always true).
-  Future<bool> prepareStorageAccess() async {
-    final pigeonVar_channelName = 'dev.flutter.pigeon.shared_database.SharedDatabaseApi.prepareStorageAccess$pigeonVar_messageChannelSuffix';
-    final pigeonVar_channel = BasicMessageChannel<Object?>(
-      pigeonVar_channelName,
-      pigeonChannelCodec,
-      binaryMessenger: pigeonVar_binaryMessenger,
-    );
-    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
-    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
-    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
-        pigeonVar_replyList,
-        pigeonVar_channelName,
-        isNullValid: false,
-    )
-    ;
-    return pigeonVar_replyValue! as bool;
-  }
-
-  Future<void> initialize() async {
-    final pigeonVar_channelName = 'dev.flutter.pigeon.shared_database.SharedDatabaseApi.initialize$pigeonVar_messageChannelSuffix';
+  /// Prepares storage access and opens the shared database.
+  ///
+  /// Android: ensures runtime storage / all-files access for the shared
+  /// Documents path (may prompt), then opens the database.
+  /// Windows: opens the database (no permission step).
+  ///
+  /// Throws when access is denied or the database cannot be opened.
+  Future<void> open() async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.shared_database.SharedDatabaseApi.open$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
@@ -373,24 +377,8 @@ class SharedDatabaseApi {
     ;
   }
 
-  Future<void> ensureCollection(String name) async {
-    final pigeonVar_channelName = 'dev.flutter.pigeon.shared_database.SharedDatabaseApi.ensureCollection$pigeonVar_messageChannelSuffix';
-    final pigeonVar_channel = BasicMessageChannel<Object?>(
-      pigeonVar_channelName,
-      pigeonChannelCodec,
-      binaryMessenger: pigeonVar_binaryMessenger,
-    );
-    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[name]);
-    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
-    _extractReplyValueOrThrow(
-        pigeonVar_replyList,
-        pigeonVar_channelName,
-        isNullValid: true,
-    )
-    ;
-  }
-
-  Future<List<String>> getCollections() async {
+  /// All collections with metadata (name, creation info, record count).
+  Future<List<SharedCollection>> getCollections() async {
     final pigeonVar_channelName = 'dev.flutter.pigeon.shared_database.SharedDatabaseApi.getCollections$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
@@ -405,10 +393,10 @@ class SharedDatabaseApi {
         isNullValid: false,
     )
     ;
-    return (pigeonVar_replyValue! as List<Object?>).cast<String>();
+    return (pigeonVar_replyValue! as List<Object?>).cast<SharedCollection>();
   }
 
-  Future<void> renameCollection({required String from, required String to}) async {
+  Future<void> renameCollection(String from, String to) async {
     final pigeonVar_channelName = 'dev.flutter.pigeon.shared_database.SharedDatabaseApi.renameCollection$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
@@ -442,33 +430,16 @@ class SharedDatabaseApi {
     ;
   }
 
-  Future<List<CollectionData>> getCollectionsDetailed() async {
-    final pigeonVar_channelName = 'dev.flutter.pigeon.shared_database.SharedDatabaseApi.getCollectionsDetailed$pigeonVar_messageChannelSuffix';
-    final pigeonVar_channel = BasicMessageChannel<Object?>(
-      pigeonVar_channelName,
-      pigeonChannelCodec,
-      binaryMessenger: pigeonVar_binaryMessenger,
-    );
-    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
-    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
-    final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
-        pigeonVar_replyList,
-        pigeonVar_channelName,
-        isNullValid: false,
-    )
-    ;
-    return (pigeonVar_replyValue! as List<Object?>).cast<CollectionData>();
-  }
-
-  /// Upserts a record (creates or updates if ID exists). Returns record id.
-  Future<String> put({required String collection, String? id, required String dataJson, }) async {
+  /// Upserts a record (creates or updates if [SharedRecord.id] exists).
+  /// Returns the record id — the supplied id, or a generated one when null.
+  Future<String> put(SharedRecord record) async {
     final pigeonVar_channelName = 'dev.flutter.pigeon.shared_database.SharedDatabaseApi.put$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
     );
-    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[collection, id, dataJson]);
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[record]);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
         pigeonVar_replyList,
@@ -479,15 +450,16 @@ class SharedDatabaseApi {
     return pigeonVar_replyValue! as String;
   }
 
-  /// Batch upserts multiple records in a single transaction.
-  Future<List<String>> putMany({required String collection, required List<RecordPutRequest> records}) async {
+  /// Batch upserts in a single native transaction per collection.
+  /// Returns ids in the same order as [records].
+  Future<List<String>> putMany(List<SharedRecord> records) async {
     final pigeonVar_channelName = 'dev.flutter.pigeon.shared_database.SharedDatabaseApi.putMany$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
     );
-    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[collection, records]);
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[records]);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
         pigeonVar_replyList,
@@ -498,15 +470,17 @@ class SharedDatabaseApi {
     return (pigeonVar_replyValue! as List<Object?>).cast<String>();
   }
 
-  /// Partially updates an existing record's JSON data.
-  Future<String> patch({required String collection, required String id, required String dataJson, }) async {
+  /// Partially updates an existing record: top-level keys of
+  /// [SharedRecord.dataJson] are merged into the stored JSON (patch values
+  /// win). [SharedRecord.id] must be non-null. Returns the record id.
+  Future<String> patch(SharedRecord record) async {
     final pigeonVar_channelName = 'dev.flutter.pigeon.shared_database.SharedDatabaseApi.patch$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
     );
-    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[collection, id, dataJson]);
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[record]);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
         pigeonVar_replyList,
@@ -517,7 +491,7 @@ class SharedDatabaseApi {
     return pigeonVar_replyValue! as String;
   }
 
-  Future<RecordData?> getById(String collection, String id) async {
+  Future<SharedRecord?> getById(String collection, String id) async {
     final pigeonVar_channelName = 'dev.flutter.pigeon.shared_database.SharedDatabaseApi.getById$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
@@ -532,11 +506,12 @@ class SharedDatabaseApi {
         isNullValid: true,
     )
     ;
-    return pigeonVar_replyValue as RecordData?;
+    return pigeonVar_replyValue as SharedRecord?;
   }
 
-  /// Retrieves records for a collection with optional pagination.
-  Future<List<RecordData>> getAll({required String collection, int? limit, int? offset, }) async {
+  /// Retrieves records for a collection with optional pagination
+  /// ([limit] / [offset], pass null for no pagination).
+  Future<List<SharedRecord>> getAll(String collection, int? limit, int? offset) async {
     final pigeonVar_channelName = 'dev.flutter.pigeon.shared_database.SharedDatabaseApi.getAll$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
@@ -551,7 +526,7 @@ class SharedDatabaseApi {
         isNullValid: false,
     )
     ;
-    return (pigeonVar_replyValue! as List<Object?>).cast<RecordData>();
+    return (pigeonVar_replyValue! as List<Object?>).cast<SharedRecord>();
   }
 
   Future<void> removeById(String collection, String id) async {
@@ -589,8 +564,9 @@ class SharedDatabaseApi {
     ;
   }
 
-  Future<String?> getPreferenceValue(String key) async {
-    final pigeonVar_channelName = 'dev.flutter.pigeon.shared_database.SharedDatabaseApi.getPreferenceValue$pigeonVar_messageChannelSuffix';
+  /// The stored preference for [key], or null when unset.
+  Future<SharedPreference?> getPreference(String key) async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.shared_database.SharedDatabaseApi.getPreference$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
@@ -604,17 +580,19 @@ class SharedDatabaseApi {
         isNullValid: true,
     )
     ;
-    return pigeonVar_replyValue as String?;
+    return pigeonVar_replyValue as SharedPreference?;
   }
 
-  Future<void> setPreferenceValue({required String key, required String value}) async {
-    final pigeonVar_channelName = 'dev.flutter.pigeon.shared_database.SharedDatabaseApi.setPreferenceValue$pigeonVar_messageChannelSuffix';
+  /// Creates or updates a preference. [SharedPreference.key] and
+  /// [SharedPreference.value] are required; metadata is set natively.
+  Future<void> setPreference(SharedPreference preference) async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.shared_database.SharedDatabaseApi.setPreference$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
     );
-    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[key, value]);
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[preference]);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     _extractReplyValueOrThrow(
         pigeonVar_replyList,
@@ -641,7 +619,8 @@ class SharedDatabaseApi {
     ;
   }
 
-  Future<List<String>> getPreferences() async {
+  /// All stored preferences ordered by key.
+  Future<List<SharedPreference>> getPreferences() async {
     final pigeonVar_channelName = 'dev.flutter.pigeon.shared_database.SharedDatabaseApi.getPreferences$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
@@ -656,6 +635,6 @@ class SharedDatabaseApi {
         isNullValid: false,
     )
     ;
-    return (pigeonVar_replyValue! as List<Object?>).cast<String>();
+    return (pigeonVar_replyValue! as List<Object?>).cast<SharedPreference>();
   }
 }

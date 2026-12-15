@@ -58,100 +58,132 @@ template<class T> class ErrorOr {
 
 
 
+// Wire DTO for a single record. See [SharedDatabaseApi] for field semantics.
+//
 // Generated class from Pigeon that represents data sent in messages.
-class RecordPutRequest {
+class SharedRecord {
  public:
   // Constructs an object setting all non-nullable fields.
-  explicit RecordPutRequest(const std::string& data_json);
-
-  // Constructs an object setting all fields.
-  explicit RecordPutRequest(
-    const std::string* id,
+  explicit SharedRecord(
+    const std::string& collection,
     const std::string& data_json);
 
-  const std::string* id() const;
-  void set_id(const std::string_view* value_arg);
-  void set_id(std::string_view value_arg);
-
-  const std::string& data_json() const;
-  void set_data_json(std::string_view value_arg);
-
-  bool operator==(const RecordPutRequest& other) const;
-  bool operator!=(const RecordPutRequest& other) const;
-  /// Returns a hash code value for the object. This method is supported for the benefit of hash tables.
-  size_t Hash() const;
-  /// Stream output operator for formatted string representation.
-  friend std::ostream& operator<<(std::ostream& os, const RecordPutRequest& obj);
- private:
-  static RecordPutRequest FromEncodableList(const ::flutter::EncodableList& list);
-  ::flutter::EncodableList ToEncodableList() const;
-  friend class SharedDatabaseApi;
-  friend class PigeonInternalCodecSerializer;
-  std::optional<std::string> id_;
-  std::string data_json_;
-};
-
-
-// Generated class from Pigeon that represents data sent in messages.
-class RecordData {
- public:
   // Constructs an object setting all fields.
-  explicit RecordData(
-    const std::string& id,
+  explicit SharedRecord(
+    const std::string* id,
     const std::string& collection,
     const std::string& data_json,
-    int64_t created_at,
-    int64_t updated_at,
-    const std::string& created_by,
-    const std::string& updated_by);
+    const int64_t* created_at,
+    const int64_t* updated_at,
+    const std::string* created_by,
+    const std::string* updated_by);
 
-  const std::string& id() const;
+  // Record id. Null on write → native generates one; always set on reads.
+  const std::string* id() const;
+  void set_id(const std::string_view* value_arg);
   void set_id(std::string_view value_arg);
 
   const std::string& collection() const;
   void set_collection(std::string_view value_arg);
 
+  // JSON document body (the stored fields, without the reserved `id` key).
   const std::string& data_json() const;
   void set_data_json(std::string_view value_arg);
 
-  int64_t created_at() const;
+  // Read-only metadata — populated by reads, ignored on writes.
+  const int64_t* created_at() const;
+  void set_created_at(const int64_t* value_arg);
   void set_created_at(int64_t value_arg);
 
-  int64_t updated_at() const;
+  const int64_t* updated_at() const;
+  void set_updated_at(const int64_t* value_arg);
   void set_updated_at(int64_t value_arg);
 
-  const std::string& created_by() const;
+  const std::string* created_by() const;
+  void set_created_by(const std::string_view* value_arg);
   void set_created_by(std::string_view value_arg);
 
-  const std::string& updated_by() const;
+  const std::string* updated_by() const;
+  void set_updated_by(const std::string_view* value_arg);
   void set_updated_by(std::string_view value_arg);
 
-  bool operator==(const RecordData& other) const;
-  bool operator!=(const RecordData& other) const;
+  bool operator==(const SharedRecord& other) const;
+  bool operator!=(const SharedRecord& other) const;
   /// Returns a hash code value for the object. This method is supported for the benefit of hash tables.
   size_t Hash() const;
   /// Stream output operator for formatted string representation.
-  friend std::ostream& operator<<(std::ostream& os, const RecordData& obj);
+  friend std::ostream& operator<<(std::ostream& os, const SharedRecord& obj);
  private:
-  static RecordData FromEncodableList(const ::flutter::EncodableList& list);
+  static SharedRecord FromEncodableList(const ::flutter::EncodableList& list);
   ::flutter::EncodableList ToEncodableList() const;
   friend class SharedDatabaseApi;
   friend class PigeonInternalCodecSerializer;
-  std::string id_;
+  std::optional<std::string> id_;
   std::string collection_;
   std::string data_json_;
-  int64_t created_at_;
-  int64_t updated_at_;
-  std::string created_by_;
-  std::string updated_by_;
+  std::optional<int64_t> created_at_;
+  std::optional<int64_t> updated_at_;
+  std::optional<std::string> created_by_;
+  std::optional<std::string> updated_by_;
+};
+
+
+// Wire DTO for a single preference entry. See [SharedDatabaseApi] for field
+// semantics.
+//
+// Generated class from Pigeon that represents data sent in messages.
+class SharedPreference {
+ public:
+  // Constructs an object setting all non-nullable fields.
+  explicit SharedPreference(
+    const std::string& key,
+    const std::string& value);
+
+  // Constructs an object setting all fields.
+  explicit SharedPreference(
+    const std::string& key,
+    const std::string& value,
+    const int64_t* updated_at,
+    const std::string* updated_by);
+
+  const std::string& key() const;
+  void set_key(std::string_view value_arg);
+
+  const std::string& value() const;
+  void set_value(std::string_view value_arg);
+
+  // Read-only metadata — populated by reads, ignored on writes.
+  const int64_t* updated_at() const;
+  void set_updated_at(const int64_t* value_arg);
+  void set_updated_at(int64_t value_arg);
+
+  const std::string* updated_by() const;
+  void set_updated_by(const std::string_view* value_arg);
+  void set_updated_by(std::string_view value_arg);
+
+  bool operator==(const SharedPreference& other) const;
+  bool operator!=(const SharedPreference& other) const;
+  /// Returns a hash code value for the object. This method is supported for the benefit of hash tables.
+  size_t Hash() const;
+  /// Stream output operator for formatted string representation.
+  friend std::ostream& operator<<(std::ostream& os, const SharedPreference& obj);
+ private:
+  static SharedPreference FromEncodableList(const ::flutter::EncodableList& list);
+  ::flutter::EncodableList ToEncodableList() const;
+  friend class SharedDatabaseApi;
+  friend class PigeonInternalCodecSerializer;
+  std::string key_;
+  std::string value_;
+  std::optional<int64_t> updated_at_;
+  std::optional<std::string> updated_by_;
 };
 
 
 // Generated class from Pigeon that represents data sent in messages.
-class CollectionData {
+class SharedCollection {
  public:
   // Constructs an object setting all fields.
-  explicit CollectionData(
+  explicit SharedCollection(
     const std::string& name,
     int64_t created_at,
     const std::string& created_by_package,
@@ -169,14 +201,14 @@ class CollectionData {
   int64_t record_count() const;
   void set_record_count(int64_t value_arg);
 
-  bool operator==(const CollectionData& other) const;
-  bool operator!=(const CollectionData& other) const;
+  bool operator==(const SharedCollection& other) const;
+  bool operator!=(const SharedCollection& other) const;
   /// Returns a hash code value for the object. This method is supported for the benefit of hash tables.
   size_t Hash() const;
   /// Stream output operator for formatted string representation.
-  friend std::ostream& operator<<(std::ostream& os, const CollectionData& obj);
+  friend std::ostream& operator<<(std::ostream& os, const SharedCollection& obj);
  private:
-  static CollectionData FromEncodableList(const ::flutter::EncodableList& list);
+  static SharedCollection FromEncodableList(const ::flutter::EncodableList& list);
   ::flutter::EncodableList ToEncodableList() const;
   friend class SharedDatabaseApi;
   friend class PigeonInternalCodecSerializer;
@@ -210,35 +242,35 @@ class SharedDatabaseApi {
   SharedDatabaseApi(const SharedDatabaseApi&) = delete;
   SharedDatabaseApi& operator=(const SharedDatabaseApi&) = delete;
   virtual ~SharedDatabaseApi() {}
-  // Android: runtime storage / all-files access for the shared Documents path.
-  // Windows: no-op (always true).
-  virtual void PrepareStorageAccess(std::function<void(ErrorOr<bool> reply)> result) = 0;
-  virtual std::optional<FlutterError> Initialize() = 0;
-  virtual std::optional<FlutterError> EnsureCollection(const std::string& name) = 0;
+  // Prepares storage access and opens the shared database.
+  //
+  // Android: ensures runtime storage / all-files access for the shared
+  // Documents path (may prompt), then opens the database.
+  // Windows: opens the database (no permission step).
+  //
+  // Throws when access is denied or the database cannot be opened.
+  virtual void Open(std::function<void(std::optional<FlutterError> reply)> result) = 0;
+  // All collections with metadata (name, creation info, record count).
   virtual ErrorOr<::flutter::EncodableList> GetCollections() = 0;
   virtual std::optional<FlutterError> RenameCollection(
     const std::string& from,
     const std::string& to) = 0;
   virtual std::optional<FlutterError> RemoveCollection(const std::string& name) = 0;
-  virtual ErrorOr<::flutter::EncodableList> GetCollectionsDetailed() = 0;
-  // Upserts a record (creates or updates if ID exists). Returns record id.
-  virtual ErrorOr<std::string> Put(
-    const std::string& collection,
-    const std::string* id,
-    const std::string& data_json) = 0;
-  // Batch upserts multiple records in a single transaction.
-  virtual ErrorOr<::flutter::EncodableList> PutMany(
-    const std::string& collection,
-    const ::flutter::EncodableList& records) = 0;
-  // Partially updates an existing record's JSON data.
-  virtual ErrorOr<std::string> Patch(
-    const std::string& collection,
-    const std::string& id,
-    const std::string& data_json) = 0;
-  virtual ErrorOr<std::optional<RecordData>> GetById(
+  // Upserts a record (creates or updates if [SharedRecord.id] exists).
+  // Returns the record id — the supplied id, or a generated one when null.
+  virtual ErrorOr<std::string> Put(const SharedRecord& record) = 0;
+  // Batch upserts in a single native transaction per collection.
+  // Returns ids in the same order as [records].
+  virtual ErrorOr<::flutter::EncodableList> PutMany(const ::flutter::EncodableList& records) = 0;
+  // Partially updates an existing record: top-level keys of
+  // [SharedRecord.dataJson] are merged into the stored JSON (patch values
+  // win). [SharedRecord.id] must be non-null. Returns the record id.
+  virtual ErrorOr<std::string> Patch(const SharedRecord& record) = 0;
+  virtual ErrorOr<std::optional<SharedRecord>> GetById(
     const std::string& collection,
     const std::string& id) = 0;
-  // Retrieves records for a collection with optional pagination.
+  // Retrieves records for a collection with optional pagination
+  // ([limit] / [offset], pass null for no pagination).
   virtual ErrorOr<::flutter::EncodableList> GetAll(
     const std::string& collection,
     const int64_t* limit,
@@ -248,11 +280,13 @@ class SharedDatabaseApi {
     const std::string& id) = 0;
   // Clears all records in [collection] without deleting the collection itself.
   virtual std::optional<FlutterError> RemoveAll(const std::string& collection) = 0;
-  virtual ErrorOr<std::optional<std::string>> GetPreferenceValue(const std::string& key) = 0;
-  virtual std::optional<FlutterError> SetPreferenceValue(
-    const std::string& key,
-    const std::string& value) = 0;
+  // The stored preference for [key], or null when unset.
+  virtual ErrorOr<std::optional<SharedPreference>> GetPreference(const std::string& key) = 0;
+  // Creates or updates a preference. [SharedPreference.key] and
+  // [SharedPreference.value] are required; metadata is set natively.
+  virtual std::optional<FlutterError> SetPreference(const SharedPreference& preference) = 0;
   virtual std::optional<FlutterError> RemovePreference(const std::string& key) = 0;
+  // All stored preferences ordered by key.
   virtual ErrorOr<::flutter::EncodableList> GetPreferences() = 0;
 
   // The codec used by SharedDatabaseApi.

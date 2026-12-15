@@ -25,31 +25,21 @@ class SharedDatabaseWindowsPlugin final
 
   // — shared_database_windows_pigeon::SharedDatabaseApi —
 
-  void PrepareStorageAccess(
-      std::function<void(shared_database_windows_pigeon::ErrorOr<bool>)> result)
-      override;
-  std::optional<shared_database_windows_pigeon::FlutterError> Initialize() override;
-  std::optional<shared_database_windows_pigeon::FlutterError> EnsureCollection(
-      const std::string &name) override;
+  void Open(std::function<void(std::optional<shared_database_windows_pigeon::FlutterError> reply)> result) override;
   shared_database_windows_pigeon::ErrorOr<flutter::EncodableList>
   GetCollections() override;
   std::optional<shared_database_windows_pigeon::FlutterError> RenameCollection(
       const std::string &from, const std::string &to) override;
   std::optional<shared_database_windows_pigeon::FlutterError> RemoveCollection(
       const std::string &name) override;
-  shared_database_windows_pigeon::ErrorOr<flutter::EncodableList>
-  GetCollectionsDetailed() override;
   shared_database_windows_pigeon::ErrorOr<std::string> Put(
-      const std::string &collection, const std::string *id,
-      const std::string &data_json) override;
+      const shared_database_windows_pigeon::SharedRecord &record) override;
   shared_database_windows_pigeon::ErrorOr<flutter::EncodableList> PutMany(
-      const std::string &collection,
       const flutter::EncodableList &records) override;
   shared_database_windows_pigeon::ErrorOr<std::string> Patch(
-      const std::string &collection, const std::string &id,
-      const std::string &data_json) override;
+      const shared_database_windows_pigeon::SharedRecord &record) override;
   shared_database_windows_pigeon::ErrorOr<
-      std::optional<shared_database_windows_pigeon::RecordData>>
+      std::optional<shared_database_windows_pigeon::SharedRecord>>
   GetById(const std::string &collection, const std::string &id) override;
   shared_database_windows_pigeon::ErrorOr<flutter::EncodableList> GetAll(
       const std::string &collection, const int64_t *limit,
@@ -58,10 +48,12 @@ class SharedDatabaseWindowsPlugin final
       const std::string &collection, const std::string &id) override;
   std::optional<shared_database_windows_pigeon::FlutterError> RemoveAll(
       const std::string &collection) override;
-  shared_database_windows_pigeon::ErrorOr<std::optional<std::string>>
-  GetPreferenceValue(const std::string &key) override;
-  std::optional<shared_database_windows_pigeon::FlutterError> SetPreferenceValue(
-      const std::string &key, const std::string &value) override;
+  shared_database_windows_pigeon::ErrorOr<
+      std::optional<shared_database_windows_pigeon::SharedPreference>>
+  GetPreference(const std::string &key) override;
+  std::optional<shared_database_windows_pigeon::FlutterError> SetPreference(
+      const shared_database_windows_pigeon::SharedPreference &preference)
+      override;
   std::optional<shared_database_windows_pigeon::FlutterError> RemovePreference(
       const std::string &key) override;
   shared_database_windows_pigeon::ErrorOr<flutter::EncodableList>

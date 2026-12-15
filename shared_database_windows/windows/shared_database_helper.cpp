@@ -251,26 +251,6 @@ void SharedDatabaseHelper::EnsureCollectionUnlocked(const std::string& name) {
   SqlCheck(rc, db_, "ensure collection step");
 }
 
-void SharedDatabaseHelper::EnsureCollection(const std::string& name) {
-  std::lock_guard<std::mutex> lock(mutex_);
-  EnsureCollectionUnlocked(name);
-}
-
-std::vector<std::string> SharedDatabaseHelper::ListCollectionNames() {
-  std::lock_guard<std::mutex> lock(mutex_);
-
-  std::vector<std::string> names;
-  sqlite3_stmt* stmt = nullptr;
-  SqlCheck(sqlite3_prepare_v2(db_, "SELECT name FROM collections ORDER BY name;",
-                              -1, &stmt, nullptr),
-           db_, "list collections prepare");
-  while (sqlite3_step(stmt) == SQLITE_ROW) {
-    names.emplace_back(reinterpret_cast<const char*>(sqlite3_column_text(stmt, 0)));
-  }
-  sqlite3_finalize(stmt);
-  return names;
-}
-
 std::vector<CollectionDetail> SharedDatabaseHelper::ListCollectionsDetailed() {
   std::lock_guard<std::mutex> lock(mutex_);
   std::vector<CollectionDetail> rows;
@@ -403,6 +383,7 @@ std::vector<RecordRow> SharedDatabaseHelper::GetRecords(
     const std::string& collection, std::optional<int64_t> limit,
     std::optional<int64_t> offset) {
   std::lock_guard<std::mutex> lock(mutex_);
+  EnsureCollectionUnlocked(collection);
   std::ostringstream sql;
   sql << "SELECT id, collection, data, created_at, "
          "updated_at, created_by_package, "
@@ -443,6 +424,7 @@ std::vector<RecordRow> SharedDatabaseHelper::GetRecords(
 std::optional<RecordRow> SharedDatabaseHelper::GetRecord(
     const std::string& collection, const std::string& id) {
   std::lock_guard<std::mutex> lock(mutex_);
+  EnsureCollectionUnlocked(collection);
   sqlite3_stmt* stmt = nullptr;
   SqlCheck(sqlite3_prepare_v2(db_,
                               "SELECT id, collection, data, created_at, "
@@ -494,6 +476,7 @@ void SharedDatabaseHelper::UpdateRecord(const std::string& collection,
 void SharedDatabaseHelper::DeleteRecord(const std::string& collection,
                                  const std::string& id) {
   std::lock_guard<std::mutex> lock(mutex_);
+  EnsureCollectionUnlocked(collection);
   sqlite3_stmt* stmt = nullptr;
   SqlCheck(sqlite3_prepare_v2(db_,
                               "DELETE FROM records WHERE collection = ? AND id = ?;",
@@ -507,6 +490,7 @@ void SharedDatabaseHelper::DeleteRecord(const std::string& collection,
 
 int SharedDatabaseHelper::DeleteAllRecords(const std::string& collection) {
   std::lock_guard<std::mutex> lock(mutex_);
+  EnsureCollectionUnlocked(collection);
   sqlite3_stmt* stmt = nullptr;
   SqlCheck(sqlite3_prepare_v2(db_,
                               "DELETE FROM records WHERE collection = ?;",
@@ -596,26 +580,33 @@ void SharedDatabaseHelper::DeleteCollection(const std::string& name) {
   sqlite3_finalize(stmt);
 }
 
-std::optional<std::string> SharedDatabaseHelper::GetPreferenceValue(
+std::optional<PreferenceRow> SharedDatabaseHelper::GetPreference(
     const std::string& key) {
   std::lock_guard<std::mutex> lock(mutex_);
   sqlite3_stmt* stmt = nullptr;
-  SqlCheck(sqlite3_prepare_v2(db_,
-                              "SELECT value FROM preferences WHERE key = ?;",
-                              -1, &stmt, nullptr),
+  SqlCheck(sqlite3_prepare_v2(
+               db_,
+               "SELECT key, value, updated_at, updated_by_package "
+               "FROM preferences WHERE key = ?;",
+               -1, &stmt, nullptr),
            db_, "get preference prepare");
   sqlite3_bind_text(stmt, 1, key.c_str(), -1, SQLITE_TRANSIENT);
-  std::optional<std::string> value;
+  std::optional<PreferenceRow> row;
   if (sqlite3_step(stmt) == SQLITE_ROW) {
-    const auto* text = sqlite3_column_text(stmt, 0);
-    value = text ? std::string(reinterpret_cast<const char*>(text)) : "";
+    PreferenceRow value;
+    value.key = reinterpret_cast<const char*>(sqlite3_column_text(stmt, 0));
+    value.value = reinterpret_cast<const char*>(sqlite3_column_text(stmt, 1));
+    value.updated_at = sqlite3_column_int64(stmt, 2);
+    value.updated_by_package =
+        reinterpret_cast<const char*>(sqlite3_column_text(stmt, 3));
+    row = std::move(value);
   }
   sqlite3_finalize(stmt);
-  return value;
+  return row;
 }
 
-void SharedDatabaseHelper::SetPreferenceValue(const std::string& key,
-                                       const std::string& value) {
+void SharedDatabaseHelper::SetPreference(const std::string& key,
+                                 const std::string& value) {
   std::lock_guard<std::mutex> lock(mutex_);
   sqlite3_stmt* stmt = nullptr;
   SqlCheck(sqlite3_prepare_v2(
@@ -646,19 +637,27 @@ void SharedDatabaseHelper::RemovePreference(const std::string& key) {
   sqlite3_finalize(stmt);
 }
 
-std::vector<std::string> SharedDatabaseHelper::ListPreferenceKeys() {
+std::vector<PreferenceRow> SharedDatabaseHelper::ListPreferences() {
   std::lock_guard<std::mutex> lock(mutex_);
-  std::vector<std::string> keys;
+  std::vector<PreferenceRow> rows;
   sqlite3_stmt* stmt = nullptr;
-  SqlCheck(sqlite3_prepare_v2(db_, "SELECT key FROM preferences ORDER BY key;",
-                              -1, &stmt, nullptr),
+  SqlCheck(sqlite3_prepare_v2(
+               db_,
+               "SELECT key, value, updated_at, updated_by_package "
+               "FROM preferences ORDER BY key;",
+               -1, &stmt, nullptr),
            db_, "list preferences prepare");
   while (sqlite3_step(stmt) == SQLITE_ROW) {
-    keys.emplace_back(
-        reinterpret_cast<const char*>(sqlite3_column_text(stmt, 0)));
+    PreferenceRow row;
+    row.key = reinterpret_cast<const char*>(sqlite3_column_text(stmt, 0));
+    row.value = reinterpret_cast<const char*>(sqlite3_column_text(stmt, 1));
+    row.updated_at = sqlite3_column_int64(stmt, 2);
+    row.updated_by_package =
+        reinterpret_cast<const char*>(sqlite3_column_text(stmt, 3));
+    rows.push_back(std::move(row));
   }
   sqlite3_finalize(stmt);
-  return keys;
+  return rows;
 }
 
 }  // namespace shared_database_windows

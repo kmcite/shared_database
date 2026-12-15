@@ -1,4 +1,4 @@
-/// Failed to talk to the shared DB host (missing app, permission, or provider).
+/// A [SharedDatabase] operation failed (permissions, native plugin, or store error).
 class SharedDatabaseException implements Exception {
   SharedDatabaseException(this.message, {this.cause});
 

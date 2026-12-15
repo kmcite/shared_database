@@ -105,7 +105,7 @@ class SharedDatabaseHelper(
 
     fun ensureCollection(name: String, callerPackage: String) {
         val now = System.currentTimeMillis()
-        val rowId = writableDatabase.compileStatement(
+        writableDatabase.compileStatement(
             """
             INSERT OR IGNORE INTO collections (name, created_at, created_by_package)
             VALUES (?, ?, ?)
@@ -115,22 +115,6 @@ class SharedDatabaseHelper(
             bindLong(2, now)
             bindString(3, callerPackage)
         }.executeInsert()
-        if (rowId != -1L) {
-        }
-    }
-
-    fun listCollectionNames(): List<String> {
-        val db = readableDatabase
-        val names = mutableListOf<String>()
-        db.rawQuery(
-            "SELECT name FROM collections ORDER BY name",
-            null,
-        ).use { cursor ->
-            while (cursor.moveToNext()) {
-                names.add(cursor.getString(0))
-            }
-        }
-        return names
     }
 
     fun listCollectionsDetailed(): List<Map<String, Any?>> {
@@ -221,7 +205,7 @@ class SharedDatabaseHelper(
         patchJson: String,
         callerPackage: String,
     ): String {
-        val existing = getRecord(collection, id)
+        val existing = getRecord(collection, id, callerPackage)
             ?: throw IllegalArgumentException(
                 "Record \"$id\" not found in \"$collection\"",
             )
@@ -250,7 +234,9 @@ class SharedDatabaseHelper(
         collection: String,
         limit: Int? = null,
         offset: Int? = null,
+        callerPackage: String,
     ): List<Map<String, String>> {
+        ensureCollection(collection, callerPackage)
         val db = readableDatabase
         val pagination = when {
             limit != null -> " LIMIT ?" + if (offset != null) " OFFSET ?" else ""
@@ -291,16 +277,25 @@ class SharedDatabaseHelper(
 
     // — Preferences —
 
-    fun getPreferenceValue(key: String): String? {
+    fun getPreference(key: String): Map<String, String>? {
         readableDatabase.rawQuery(
-            "SELECT value FROM preferences WHERE key = ?",
+            """
+            SELECT key, value, updated_at, updated_by_package
+            FROM preferences WHERE key = ?
+            """.trimIndent(),
             arrayOf(key),
         ).use { cursor ->
-            return if (cursor.moveToFirst()) cursor.getString(0) else null
+            if (!cursor.moveToFirst()) return null
+            return mapOf(
+                SharedDatabaseContract.Columns.KEY to cursor.getString(0),
+                SharedDatabaseContract.Columns.VALUE to cursor.getString(1),
+                SharedDatabaseContract.Columns.UPDATED_AT to cursor.getLong(2).toString(),
+                SharedDatabaseContract.Columns.UPDATED_BY to cursor.getString(3),
+            )
         }
     }
 
-    fun setPreferenceValue(key: String, value: String, callerPackage: String) {
+    fun setPreference(key: String, value: String, callerPackage: String) {
         writableDatabase.execSQL(
             """
             INSERT INTO preferences (key, value, updated_at, updated_by_package)
@@ -321,20 +316,35 @@ class SharedDatabaseHelper(
         )
     }
 
-    fun listPreferenceKeys(): List<String> {
-        val keys = mutableListOf<String>()
+    fun listPreferences(): List<Map<String, String>> {
+        val rows = mutableListOf<Map<String, String>>()
         readableDatabase.rawQuery(
-            "SELECT key FROM preferences ORDER BY key",
+            """
+            SELECT key, value, updated_at, updated_by_package
+            FROM preferences ORDER BY key
+            """.trimIndent(),
             null,
         ).use { cursor ->
             while (cursor.moveToNext()) {
-                keys.add(cursor.getString(0))
+                rows.add(
+                    mapOf(
+                        SharedDatabaseContract.Columns.KEY to cursor.getString(0),
+                        SharedDatabaseContract.Columns.VALUE to cursor.getString(1),
+                        SharedDatabaseContract.Columns.UPDATED_AT to cursor.getLong(2).toString(),
+                        SharedDatabaseContract.Columns.UPDATED_BY to cursor.getString(3),
+                    ),
+                )
             }
         }
-        return keys
+        return rows
     }
 
-    fun getRecord(collection: String, id: String): Map<String, String>? {
+    fun getRecord(
+        collection: String,
+        id: String,
+        callerPackage: String,
+    ): Map<String, String>? {
+        ensureCollection(collection, callerPackage)
         val db = readableDatabase
         db.rawQuery(
             """
@@ -363,6 +373,7 @@ class SharedDatabaseHelper(
         data: String,
         callerPackage: String,
     ): Int {
+        ensureCollection(collection, callerPackage)
         writableDatabase.execSQL(
             """
             UPDATE records
@@ -381,6 +392,7 @@ class SharedDatabaseHelper(
     }
 
     fun deleteRecord(collection: String, id: String, callerPackage: String): Int {
+        ensureCollection(collection, callerPackage)
         writableDatabase.execSQL(
             "DELETE FROM records WHERE collection = ? AND id = ?",
             arrayOf(collection, id),
@@ -389,6 +401,7 @@ class SharedDatabaseHelper(
     }
 
     fun deleteAllRecords(collection: String, callerPackage: String): Int {
+        ensureCollection(collection, callerPackage)
         val deleted = writableDatabase.compileStatement(
             "DELETE FROM records WHERE collection = ?",
         ).apply {

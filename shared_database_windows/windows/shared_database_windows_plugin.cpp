@@ -2,6 +2,7 @@
 
 #include <any>
 #include <chrono>
+#include <map>
 #include <random>
 #include <string>
 #include <utility>
@@ -12,31 +13,45 @@
 namespace shared_database_windows {
 namespace {
 
-using shared_database_windows_pigeon::CollectionData;
 using shared_database_windows_pigeon::ErrorOr;
 using shared_database_windows_pigeon::FlutterError;
-using shared_database_windows_pigeon::RecordData;
-using shared_database_windows_pigeon::RecordPutRequest;
+using shared_database_windows_pigeon::SharedCollection;
+using shared_database_windows_pigeon::SharedPreference;
+using shared_database_windows_pigeon::SharedRecord;
 
-RecordData ToRecordData(const RecordRow& row) {
-  return RecordData(row.id, row.collection, row.data, row.created_at,
-                    row.updated_at, row.created_by_package,
-                    row.updated_by_package);
+SharedRecord ToSharedRecord(const RecordRow& row) {
+  return SharedRecord(&row.id, row.collection, row.data, &row.created_at,
+                      &row.updated_at, &row.created_by_package,
+                      &row.updated_by_package);
 }
 
-flutter::EncodableList ToRecordDataList(
-    const std::vector<RecordRow>& rows) {
+flutter::EncodableList ToSharedRecordList(const std::vector<RecordRow>& rows) {
   flutter::EncodableList list;
   for (const auto& row : rows) {
     list.push_back(flutter::EncodableValue(
-        flutter::CustomEncodableValue(ToRecordData(row))));
+        flutter::CustomEncodableValue(ToSharedRecord(row))));
   }
   return list;
 }
 
-CollectionData ToCollectionData(const CollectionDetail& c) {
-  return CollectionData(c.name, c.created_at, c.created_by_package,
-                        c.record_count);
+SharedCollection ToSharedCollection(const CollectionDetail& c) {
+  return SharedCollection(c.name, c.created_at, c.created_by_package,
+                          c.record_count);
+}
+
+SharedPreference ToSharedPreference(const PreferenceRow& row) {
+  return SharedPreference(row.key, row.value, &row.updated_at,
+                          &row.updated_by_package);
+}
+
+flutter::EncodableList ToSharedPreferenceList(
+    const std::vector<PreferenceRow>& rows) {
+  flutter::EncodableList list;
+  for (const auto& row : rows) {
+    list.push_back(flutter::EncodableValue(
+        flutter::CustomEncodableValue(ToSharedPreference(row))));
+  }
+  return list;
 }
 
 std::string GenerateRecordId() {
@@ -62,27 +77,23 @@ SharedDatabaseWindowsPlugin::SharedDatabaseWindowsPlugin() {}
 
 SharedDatabaseWindowsPlugin::~SharedDatabaseWindowsPlugin() {}
 
-void SharedDatabaseWindowsPlugin::PrepareStorageAccess(
-    std::function<void(ErrorOr<bool>)> result) {
-  result(true);
-}
-
-std::optional<FlutterError> SharedDatabaseWindowsPlugin::Initialize() {
-  SharedDatabaseHelper::Instance().Initialize("dev.loner.shared_database",
-                                       /*is_host=*/true, "");
-  return std::nullopt;
-}
-
-std::optional<FlutterError> SharedDatabaseWindowsPlugin::EnsureCollection(
-    const std::string &name) {
-  SharedDatabaseHelper::Instance().EnsureCollection(name);
-  return std::nullopt;
+void SharedDatabaseWindowsPlugin::Open(
+    std::function<void(std::optional<FlutterError> reply)> result) {
+  try {
+    SharedDatabaseHelper::Instance().Initialize("dev.loner.shared_database",
+                                         /*is_host=*/true, "");
+    result(std::nullopt);
+  } catch (const std::exception &e) {
+    result(FlutterError("OPEN_FAILED", e.what()));
+  }
 }
 
 ErrorOr<flutter::EncodableList> SharedDatabaseWindowsPlugin::GetCollections() {
   flutter::EncodableList list;
-  for (const auto &name : SharedDatabaseHelper::Instance().ListCollectionNames()) {
-    list.push_back(flutter::EncodableValue(name));
+  for (const auto &c :
+       SharedDatabaseHelper::Instance().ListCollectionsDetailed()) {
+    list.push_back(flutter::EncodableValue(
+        flutter::CustomEncodableValue(ToSharedCollection(c))));
   }
   return ErrorOr<flutter::EncodableList>(list);
 }
@@ -99,79 +110,91 @@ std::optional<FlutterError> SharedDatabaseWindowsPlugin::RemoveCollection(
   return std::nullopt;
 }
 
-ErrorOr<flutter::EncodableList>
-SharedDatabaseWindowsPlugin::GetCollectionsDetailed() {
-  flutter::EncodableList list;
-  for (const auto &c :
-       SharedDatabaseHelper::Instance().ListCollectionsDetailed()) {
-    list.push_back(flutter::EncodableValue(
-        flutter::CustomEncodableValue(ToCollectionData(c))));
-  }
-  return ErrorOr<flutter::EncodableList>(list);
-}
-
 ErrorOr<std::string> SharedDatabaseWindowsPlugin::Put(
-    const std::string &collection, const std::string *id,
-    const std::string &data_json) {
+    const SharedRecord &record) {
   auto &store = SharedDatabaseHelper::Instance();
+  const std::string *id = record.id();
   const std::string record_id =
       (id == nullptr || id->empty()) ? GenerateRecordId() : *id;
   return ErrorOr<std::string>(
-      store.UpsertRecord(collection, record_id, data_json));
+      store.UpsertRecord(record.collection(), record_id, record.data_json()));
 }
 
 ErrorOr<flutter::EncodableList> SharedDatabaseWindowsPlugin::PutMany(
-    const std::string &collection, const flutter::EncodableList &records) {
-  std::vector<std::pair<std::string, std::string>> items;
-  items.reserve(records.size());
+    const flutter::EncodableList &records) {
+  std::vector<const SharedRecord *> parsed;
+  parsed.reserve(records.size());
   for (const auto &item : records) {
     const auto *custom = std::get_if<flutter::CustomEncodableValue>(&item);
-    if (custom == nullptr ||
-        custom->type() != typeid(RecordPutRequest)) {
+    if (custom == nullptr || custom->type() != typeid(SharedRecord)) {
       return ErrorOr<flutter::EncodableList>(
           FlutterError("BAD_ARGS", "Invalid record entry in putMany"));
     }
-    const auto &request =
-        std::any_cast<const RecordPutRequest &>(*custom);
-    const std::string *request_id = request.id();
-    const std::string record_id =
-        (request_id == nullptr || request_id->empty())
-            ? GenerateRecordId()
-            : *request_id;
-    items.emplace_back(record_id, request.data_json());
+    parsed.push_back(&std::any_cast<const SharedRecord &>(*custom));
   }
-  flutter::EncodableList ids;
-  for (const auto &id :
-       SharedDatabaseHelper::Instance().UpsertRecords(collection, items)) {
-    ids.push_back(flutter::EncodableValue(id));
+
+  // One native transaction per collection; ids are returned in input order.
+  std::map<std::string, std::vector<size_t>> by_collection;
+  for (size_t i = 0; i < parsed.size(); ++i) {
+    by_collection[parsed[i]->collection()].push_back(i);
   }
-  return ErrorOr<flutter::EncodableList>(ids);
+
+  std::vector<std::optional<std::string>> ids(records.size());
+  auto &store = SharedDatabaseHelper::Instance();
+  for (const auto &[collection, indices] : by_collection) {
+    std::vector<std::pair<std::string, std::string>> items;
+    items.reserve(indices.size());
+    for (size_t i : indices) {
+      const SharedRecord *record = parsed[i];
+      const std::string *record_id = record->id();
+      items.emplace_back(
+          (record_id == nullptr || record_id->empty()) ? GenerateRecordId()
+                                                      : *record_id,
+          record->data_json());
+    }
+    const auto collection_ids = store.UpsertRecords(collection, items);
+    for (size_t j = 0; j < indices.size(); ++j) {
+      ids[indices[j]] = collection_ids[j];
+    }
+  }
+
+  flutter::EncodableList out;
+  out.reserve(ids.size());
+  for (const auto &id : ids) {
+    out.push_back(flutter::EncodableValue(id.value_or("")));
+  }
+  return ErrorOr<flutter::EncodableList>(out);
 }
 
 ErrorOr<std::string> SharedDatabaseWindowsPlugin::Patch(
-    const std::string &collection, const std::string &id,
-    const std::string &data_json) {
+    const SharedRecord &record) {
+  const std::string *id = record.id();
+  if (id == nullptr || id->empty()) {
+    return ErrorOr<std::string>(
+        FlutterError("MISSING_ID", "patch requires SharedRecord.id"));
+  }
   try {
     return ErrorOr<std::string>(
-        SharedDatabaseHelper::Instance().PatchRecord(collection, id, data_json));
+        SharedDatabaseHelper::Instance().PatchRecord(record.collection(), *id,
+                                                     record.data_json()));
   } catch (const std::exception &e) {
     return ErrorOr<std::string>(FlutterError("PATCH_FAILED", e.what()));
   }
 }
 
-ErrorOr<std::optional<RecordData>> SharedDatabaseWindowsPlugin::GetById(
+ErrorOr<std::optional<SharedRecord>> SharedDatabaseWindowsPlugin::GetById(
     const std::string &collection, const std::string &id) {
   const auto row = SharedDatabaseHelper::Instance().GetRecord(collection, id);
   if (!row.has_value()) {
-    return ErrorOr<std::optional<RecordData>>(std::nullopt);
+    return ErrorOr<std::optional<SharedRecord>>(std::nullopt);
   }
-  return ErrorOr<std::optional<RecordData>>(ToRecordData(*row));
+  return ErrorOr<std::optional<SharedRecord>>(ToSharedRecord(*row));
 }
 
 ErrorOr<flutter::EncodableList> SharedDatabaseWindowsPlugin::GetAll(
     const std::string &collection, const int64_t *limit,
     const int64_t *offset) {
-  return ErrorOr<flutter::EncodableList>(ToRecordDataList(
+  return ErrorOr<flutter::EncodableList>(ToSharedRecordList(
       SharedDatabaseHelper::Instance().GetRecords(
           collection, limit != nullptr ? std::optional<int64_t>(*limit)
                                        : std::nullopt,
@@ -191,15 +214,19 @@ std::optional<FlutterError> SharedDatabaseWindowsPlugin::RemoveAll(
   return std::nullopt;
 }
 
-ErrorOr<std::optional<std::string>>
-SharedDatabaseWindowsPlugin::GetPreferenceValue(const std::string &key) {
-  return ErrorOr<std::optional<std::string>>(
-      SharedDatabaseHelper::Instance().GetPreferenceValue(key));
+ErrorOr<std::optional<SharedPreference>>
+SharedDatabaseWindowsPlugin::GetPreference(const std::string &key) {
+  const auto row = SharedDatabaseHelper::Instance().GetPreference(key);
+  if (!row.has_value()) {
+    return ErrorOr<std::optional<SharedPreference>>(std::nullopt);
+  }
+  return ErrorOr<std::optional<SharedPreference>>(ToSharedPreference(*row));
 }
 
-std::optional<FlutterError> SharedDatabaseWindowsPlugin::SetPreferenceValue(
-    const std::string &key, const std::string &value) {
-  SharedDatabaseHelper::Instance().SetPreferenceValue(key, value);
+std::optional<FlutterError> SharedDatabaseWindowsPlugin::SetPreference(
+    const SharedPreference &preference) {
+  SharedDatabaseHelper::Instance().SetPreference(preference.key(),
+                                                 preference.value());
   return std::nullopt;
 }
 
@@ -210,11 +237,8 @@ std::optional<FlutterError> SharedDatabaseWindowsPlugin::RemovePreference(
 }
 
 ErrorOr<flutter::EncodableList> SharedDatabaseWindowsPlugin::GetPreferences() {
-  flutter::EncodableList list;
-  for (const auto &key : SharedDatabaseHelper::Instance().ListPreferenceKeys()) {
-    list.push_back(flutter::EncodableValue(key));
-  }
-  return ErrorOr<flutter::EncodableList>(list);
+  return ErrorOr<flutter::EncodableList>(ToSharedPreferenceList(
+      SharedDatabaseHelper::Instance().ListPreferences()));
 }
 
 }  // namespace shared_database_windows

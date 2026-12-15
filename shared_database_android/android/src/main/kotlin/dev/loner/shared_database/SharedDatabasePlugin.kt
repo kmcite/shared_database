@@ -43,16 +43,14 @@ class SharedDatabasePlugin :
 
     private fun helper(): SharedDatabaseHelper = SharedDatabaseStore.open(appContext)
 
-    override suspend fun prepareStorageAccess(): Boolean =
-        permissionCoordinator.ensureAccess(appContext)
-
-    override fun initialize() {
-        if (!SharedDatabaseStorageAccess.hasAccess(appContext)) {
+    override suspend fun open() {
+        if (!permissionCoordinator.ensureAccess(appContext)) {
             throw FlutterError(
                 code = "STORAGE_PERMISSION",
                 message =
-                    "Shared database path is not accessible. Grant storage access when prompted " +
-                    "(prepareStorageAccess must succeed before initialize).",
+                    "Shared database path is not accessible. Grant storage access " +
+                    "(and “all files” on Android 11+) so the app can use " +
+                    "Documents/dev.loner.shared_database/shared.db.",
                 details = mapOf(
                     "path" to SharedDatabasePathIo.databaseFile(appContext).absolutePath,
                 ),
@@ -61,11 +59,8 @@ class SharedDatabasePlugin :
         helper()
     }
 
-    override fun ensureCollection(name: String) {
-        helper().ensureCollection(name, callerPackage())
-    }
-
-    override fun getCollections(): List<String> = helper().listCollectionNames()
+    override fun getCollections(): List<SharedCollection> =
+        helper().listCollectionsDetailed().map { it.toSharedCollection() }
 
     override fun renameCollection(from: String, to: String) {
         helper().renameCollection(from, to, callerPackage())
@@ -75,48 +70,53 @@ class SharedDatabasePlugin :
         helper().deleteCollection(name, callerPackage())
     }
 
-    override fun getCollectionsDetailed(): List<CollectionData> =
-        helper().listCollectionsDetailed().map { it.toCollectionData() }
-
-    override fun put(
-        collection: String,
-        id: String?,
-        dataJson: String,
-    ): String {
-        val recordId = id ?: UUID.randomUUID().toString()
-        helper().upsertRecord(collection, recordId, dataJson, callerPackage())
+    override fun put(record: SharedRecord): String {
+        val recordId = record.id ?: UUID.randomUUID().toString()
+        helper().upsertRecord(record.collection, recordId, record.dataJson, callerPackage())
         return recordId
     }
 
-    override fun putMany(
-        collection: String,
-        records: List<RecordPutRequest>,
-    ): List<String> {
-        val items = records.map {
-            (it.id ?: UUID.randomUUID().toString()) to it.dataJson
-        }
-        return helper().putManyRecords(collection, items, callerPackage())
+    override fun putMany(records: List<SharedRecord>): List<String> {
+        val ids = arrayOfNulls<String>(records.size)
+        records.withIndex()
+            .groupBy({ it.value.collection }, { it })
+            .forEach { (collection, entries) ->
+                val items = entries.map { indexed ->
+                    (indexed.value.id ?: UUID.randomUUID().toString()) to
+                        indexed.value.dataJson
+                }
+                val collectionIds =
+                    helper().putManyRecords(collection, items, callerPackage())
+                entries.forEachIndexed { i, indexed ->
+                    ids[indexed.index] = collectionIds[i]
+                }
+            }
+        return ids.map { it!! }
     }
 
-    override fun patch(
-        collection: String,
-        id: String,
-        dataJson: String,
-    ): String = helper().patchRecord(collection, id, dataJson, callerPackage())
+    override fun patch(record: SharedRecord): String {
+        val id = record.id
+            ?: throw FlutterError(
+                code = "MISSING_ID",
+                message = "patch requires SharedRecord.id to be non-null.",
+                details = null,
+            )
+        return helper().patchRecord(record.collection, id, record.dataJson, callerPackage())
+    }
 
-    override fun getById(collection: String, id: String): RecordData? =
-        helper().getRecord(collection, id)?.let { row ->
-            row.toRecordData(collection)
+    override fun getById(collection: String, id: String): SharedRecord? =
+        helper().getRecord(collection, id, callerPackage())?.let { row ->
+            row.toSharedRecord(collection)
         }
 
     override fun getAll(
         collection: String,
         limit: Long?,
         offset: Long?,
-    ): List<RecordData> =
+    ): List<SharedRecord> =
         helper()
-            .getRecords(collection, limit?.toInt(), offset?.toInt())
-            .map { it.toRecordData(collection) }
+            .getRecords(collection, limit?.toInt(), offset?.toInt(), callerPackage())
+            .map { it.toSharedRecord(collection) }
 
     override fun removeById(collection: String, id: String) {
         helper().deleteRecord(collection, id, callerPackage())
@@ -126,15 +126,17 @@ class SharedDatabasePlugin :
         helper().deleteAllRecords(collection, callerPackage())
     }
 
-    override fun getPreferenceValue(key: String): String? = helper().getPreferenceValue(key)
+    override fun getPreference(key: String): SharedPreference? =
+        helper().getPreference(key)?.toSharedPreference()
 
-    override fun setPreferenceValue(key: String, value: String) {
-        helper().setPreferenceValue(key, value, callerPackage())
+    override fun setPreference(preference: SharedPreference) {
+        helper().setPreference(preference.key, preference.value, callerPackage())
     }
 
     override fun removePreference(key: String) {
         helper().removePreference(key, callerPackage())
     }
 
-    override fun getPreferences(): List<String> = helper().listPreferenceKeys()
+    override fun getPreferences(): List<SharedPreference> =
+        helper().listPreferences().map { it.toSharedPreference() }
 }

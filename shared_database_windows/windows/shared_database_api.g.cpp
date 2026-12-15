@@ -319,208 +319,162 @@ std::string PigeonInternalToString(const ::flutter::EncodableValue& v) {
 }
 
 }  // namespace
-// RecordPutRequest
+// SharedRecord
 
-RecordPutRequest::RecordPutRequest(const std::string& data_json)
- : data_json_(data_json) {}
-
-RecordPutRequest::RecordPutRequest(
-  const std::string* id,
+SharedRecord::SharedRecord(
+  const std::string& collection,
   const std::string& data_json)
- : id_(id ? std::optional<std::string>(*id) : std::nullopt),
+ : collection_(collection),
     data_json_(data_json) {}
 
-const std::string* RecordPutRequest::id() const {
+SharedRecord::SharedRecord(
+  const std::string* id,
+  const std::string& collection,
+  const std::string& data_json,
+  const int64_t* created_at,
+  const int64_t* updated_at,
+  const std::string* created_by,
+  const std::string* updated_by)
+ : id_(id ? std::optional<std::string>(*id) : std::nullopt),
+    collection_(collection),
+    data_json_(data_json),
+    created_at_(created_at ? std::optional<int64_t>(*created_at) : std::nullopt),
+    updated_at_(updated_at ? std::optional<int64_t>(*updated_at) : std::nullopt),
+    created_by_(created_by ? std::optional<std::string>(*created_by) : std::nullopt),
+    updated_by_(updated_by ? std::optional<std::string>(*updated_by) : std::nullopt) {}
+
+const std::string* SharedRecord::id() const {
   return id_ ? &(*id_) : nullptr;
 }
 
-void RecordPutRequest::set_id(const std::string_view* value_arg) {
+void SharedRecord::set_id(const std::string_view* value_arg) {
   id_ = value_arg ? std::optional<std::string>(*value_arg) : std::nullopt;
 }
 
-void RecordPutRequest::set_id(std::string_view value_arg) {
+void SharedRecord::set_id(std::string_view value_arg) {
   id_ = value_arg;
 }
 
 
-const std::string& RecordPutRequest::data_json() const {
-  return data_json_;
-}
-
-void RecordPutRequest::set_data_json(std::string_view value_arg) {
-  data_json_ = value_arg;
-}
-
-
-EncodableList RecordPutRequest::ToEncodableList() const {
-  EncodableList list;
-  list.reserve(2);
-  list.push_back(id_ ? EncodableValue(*id_) : EncodableValue());
-  list.push_back(EncodableValue(data_json_));
-  return list;
-}
-
-RecordPutRequest RecordPutRequest::FromEncodableList(const EncodableList& list) {
-  RecordPutRequest decoded(
-    std::get<std::string>(list[1]));
-  auto& encodable_id = list[0];
-  if (!encodable_id.IsNull()) {
-    decoded.set_id(std::get<std::string>(encodable_id));
-  }
-  return decoded;
-}
-
-bool RecordPutRequest::operator==(const RecordPutRequest& other) const {
-  return PigeonInternalDeepEquals(id_, other.id_) && PigeonInternalDeepEquals(data_json_, other.data_json_);
-}
-
-bool RecordPutRequest::operator!=(const RecordPutRequest& other) const {
-  return !(*this == other);
-}
-
-size_t RecordPutRequest::Hash() const {
-  size_t result = 1;
-  result = result * 31 + PigeonInternalDeepHash(id_);
-  result = result * 31 + PigeonInternalDeepHash(data_json_);
-  return result;
-}
-
-std::ostream& operator<<(
-  std::ostream& os,
-  const RecordPutRequest& obj) {
-  os << "RecordPutRequest(";
-  os << "id: ";
-  if (obj.id_) {
-    os << PigeonInternalToString(*obj.id_);
-  }
-  else {
-    os << "null";
-  }
-  os << ", data_json: ";
-  os << PigeonInternalToString(obj.data_json_);
-  os << ")";
-  return os;
-}
-
-size_t PigeonInternalDeepHash(const RecordPutRequest& v) {
-  return v.Hash();
-}
-
-// RecordData
-
-RecordData::RecordData(
-  const std::string& id,
-  const std::string& collection,
-  const std::string& data_json,
-  int64_t created_at,
-  int64_t updated_at,
-  const std::string& created_by,
-  const std::string& updated_by)
- : id_(id),
-    collection_(collection),
-    data_json_(data_json),
-    created_at_(created_at),
-    updated_at_(updated_at),
-    created_by_(created_by),
-    updated_by_(updated_by) {}
-
-const std::string& RecordData::id() const {
-  return id_;
-}
-
-void RecordData::set_id(std::string_view value_arg) {
-  id_ = value_arg;
-}
-
-
-const std::string& RecordData::collection() const {
+const std::string& SharedRecord::collection() const {
   return collection_;
 }
 
-void RecordData::set_collection(std::string_view value_arg) {
+void SharedRecord::set_collection(std::string_view value_arg) {
   collection_ = value_arg;
 }
 
 
-const std::string& RecordData::data_json() const {
+const std::string& SharedRecord::data_json() const {
   return data_json_;
 }
 
-void RecordData::set_data_json(std::string_view value_arg) {
+void SharedRecord::set_data_json(std::string_view value_arg) {
   data_json_ = value_arg;
 }
 
 
-int64_t RecordData::created_at() const {
-  return created_at_;
+const int64_t* SharedRecord::created_at() const {
+  return created_at_ ? &(*created_at_) : nullptr;
 }
 
-void RecordData::set_created_at(int64_t value_arg) {
+void SharedRecord::set_created_at(const int64_t* value_arg) {
+  created_at_ = value_arg ? std::optional<int64_t>(*value_arg) : std::nullopt;
+}
+
+void SharedRecord::set_created_at(int64_t value_arg) {
   created_at_ = value_arg;
 }
 
 
-int64_t RecordData::updated_at() const {
-  return updated_at_;
+const int64_t* SharedRecord::updated_at() const {
+  return updated_at_ ? &(*updated_at_) : nullptr;
 }
 
-void RecordData::set_updated_at(int64_t value_arg) {
+void SharedRecord::set_updated_at(const int64_t* value_arg) {
+  updated_at_ = value_arg ? std::optional<int64_t>(*value_arg) : std::nullopt;
+}
+
+void SharedRecord::set_updated_at(int64_t value_arg) {
   updated_at_ = value_arg;
 }
 
 
-const std::string& RecordData::created_by() const {
-  return created_by_;
+const std::string* SharedRecord::created_by() const {
+  return created_by_ ? &(*created_by_) : nullptr;
 }
 
-void RecordData::set_created_by(std::string_view value_arg) {
+void SharedRecord::set_created_by(const std::string_view* value_arg) {
+  created_by_ = value_arg ? std::optional<std::string>(*value_arg) : std::nullopt;
+}
+
+void SharedRecord::set_created_by(std::string_view value_arg) {
   created_by_ = value_arg;
 }
 
 
-const std::string& RecordData::updated_by() const {
-  return updated_by_;
+const std::string* SharedRecord::updated_by() const {
+  return updated_by_ ? &(*updated_by_) : nullptr;
 }
 
-void RecordData::set_updated_by(std::string_view value_arg) {
+void SharedRecord::set_updated_by(const std::string_view* value_arg) {
+  updated_by_ = value_arg ? std::optional<std::string>(*value_arg) : std::nullopt;
+}
+
+void SharedRecord::set_updated_by(std::string_view value_arg) {
   updated_by_ = value_arg;
 }
 
 
-EncodableList RecordData::ToEncodableList() const {
+EncodableList SharedRecord::ToEncodableList() const {
   EncodableList list;
   list.reserve(7);
-  list.push_back(EncodableValue(id_));
+  list.push_back(id_ ? EncodableValue(*id_) : EncodableValue());
   list.push_back(EncodableValue(collection_));
   list.push_back(EncodableValue(data_json_));
-  list.push_back(EncodableValue(created_at_));
-  list.push_back(EncodableValue(updated_at_));
-  list.push_back(EncodableValue(created_by_));
-  list.push_back(EncodableValue(updated_by_));
+  list.push_back(created_at_ ? EncodableValue(*created_at_) : EncodableValue());
+  list.push_back(updated_at_ ? EncodableValue(*updated_at_) : EncodableValue());
+  list.push_back(created_by_ ? EncodableValue(*created_by_) : EncodableValue());
+  list.push_back(updated_by_ ? EncodableValue(*updated_by_) : EncodableValue());
   return list;
 }
 
-RecordData RecordData::FromEncodableList(const EncodableList& list) {
-  RecordData decoded(
-    std::get<std::string>(list[0]),
+SharedRecord SharedRecord::FromEncodableList(const EncodableList& list) {
+  SharedRecord decoded(
     std::get<std::string>(list[1]),
-    std::get<std::string>(list[2]),
-    std::get<int64_t>(list[3]),
-    std::get<int64_t>(list[4]),
-    std::get<std::string>(list[5]),
-    std::get<std::string>(list[6]));
+    std::get<std::string>(list[2]));
+  auto& encodable_id = list[0];
+  if (!encodable_id.IsNull()) {
+    decoded.set_id(std::get<std::string>(encodable_id));
+  }
+  auto& encodable_created_at = list[3];
+  if (!encodable_created_at.IsNull()) {
+    decoded.set_created_at(std::get<int64_t>(encodable_created_at));
+  }
+  auto& encodable_updated_at = list[4];
+  if (!encodable_updated_at.IsNull()) {
+    decoded.set_updated_at(std::get<int64_t>(encodable_updated_at));
+  }
+  auto& encodable_created_by = list[5];
+  if (!encodable_created_by.IsNull()) {
+    decoded.set_created_by(std::get<std::string>(encodable_created_by));
+  }
+  auto& encodable_updated_by = list[6];
+  if (!encodable_updated_by.IsNull()) {
+    decoded.set_updated_by(std::get<std::string>(encodable_updated_by));
+  }
   return decoded;
 }
 
-bool RecordData::operator==(const RecordData& other) const {
+bool SharedRecord::operator==(const SharedRecord& other) const {
   return PigeonInternalDeepEquals(id_, other.id_) && PigeonInternalDeepEquals(collection_, other.collection_) && PigeonInternalDeepEquals(data_json_, other.data_json_) && PigeonInternalDeepEquals(created_at_, other.created_at_) && PigeonInternalDeepEquals(updated_at_, other.updated_at_) && PigeonInternalDeepEquals(created_by_, other.created_by_) && PigeonInternalDeepEquals(updated_by_, other.updated_by_);
 }
 
-bool RecordData::operator!=(const RecordData& other) const {
+bool SharedRecord::operator!=(const SharedRecord& other) const {
   return !(*this == other);
 }
 
-size_t RecordData::Hash() const {
+size_t SharedRecord::Hash() const {
   size_t result = 1;
   result = result * 31 + PigeonInternalDeepHash(id_);
   result = result * 31 + PigeonInternalDeepHash(collection_);
@@ -534,33 +488,192 @@ size_t RecordData::Hash() const {
 
 std::ostream& operator<<(
   std::ostream& os,
-  const RecordData& obj) {
-  os << "RecordData(";
+  const SharedRecord& obj) {
+  os << "SharedRecord(";
   os << "id: ";
-  os << PigeonInternalToString(obj.id_);
+  if (obj.id_) {
+    os << PigeonInternalToString(*obj.id_);
+  }
+  else {
+    os << "null";
+  }
   os << ", collection: ";
   os << PigeonInternalToString(obj.collection_);
   os << ", data_json: ";
   os << PigeonInternalToString(obj.data_json_);
   os << ", created_at: ";
-  os << PigeonInternalToString(obj.created_at_);
+  if (obj.created_at_) {
+    os << PigeonInternalToString(*obj.created_at_);
+  }
+  else {
+    os << "null";
+  }
   os << ", updated_at: ";
-  os << PigeonInternalToString(obj.updated_at_);
+  if (obj.updated_at_) {
+    os << PigeonInternalToString(*obj.updated_at_);
+  }
+  else {
+    os << "null";
+  }
   os << ", created_by: ";
-  os << PigeonInternalToString(obj.created_by_);
+  if (obj.created_by_) {
+    os << PigeonInternalToString(*obj.created_by_);
+  }
+  else {
+    os << "null";
+  }
   os << ", updated_by: ";
-  os << PigeonInternalToString(obj.updated_by_);
+  if (obj.updated_by_) {
+    os << PigeonInternalToString(*obj.updated_by_);
+  }
+  else {
+    os << "null";
+  }
   os << ")";
   return os;
 }
 
-size_t PigeonInternalDeepHash(const RecordData& v) {
+size_t PigeonInternalDeepHash(const SharedRecord& v) {
   return v.Hash();
 }
 
-// CollectionData
+// SharedPreference
 
-CollectionData::CollectionData(
+SharedPreference::SharedPreference(
+  const std::string& key,
+  const std::string& value)
+ : key_(key),
+    value_(value) {}
+
+SharedPreference::SharedPreference(
+  const std::string& key,
+  const std::string& value,
+  const int64_t* updated_at,
+  const std::string* updated_by)
+ : key_(key),
+    value_(value),
+    updated_at_(updated_at ? std::optional<int64_t>(*updated_at) : std::nullopt),
+    updated_by_(updated_by ? std::optional<std::string>(*updated_by) : std::nullopt) {}
+
+const std::string& SharedPreference::key() const {
+  return key_;
+}
+
+void SharedPreference::set_key(std::string_view value_arg) {
+  key_ = value_arg;
+}
+
+
+const std::string& SharedPreference::value() const {
+  return value_;
+}
+
+void SharedPreference::set_value(std::string_view value_arg) {
+  value_ = value_arg;
+}
+
+
+const int64_t* SharedPreference::updated_at() const {
+  return updated_at_ ? &(*updated_at_) : nullptr;
+}
+
+void SharedPreference::set_updated_at(const int64_t* value_arg) {
+  updated_at_ = value_arg ? std::optional<int64_t>(*value_arg) : std::nullopt;
+}
+
+void SharedPreference::set_updated_at(int64_t value_arg) {
+  updated_at_ = value_arg;
+}
+
+
+const std::string* SharedPreference::updated_by() const {
+  return updated_by_ ? &(*updated_by_) : nullptr;
+}
+
+void SharedPreference::set_updated_by(const std::string_view* value_arg) {
+  updated_by_ = value_arg ? std::optional<std::string>(*value_arg) : std::nullopt;
+}
+
+void SharedPreference::set_updated_by(std::string_view value_arg) {
+  updated_by_ = value_arg;
+}
+
+
+EncodableList SharedPreference::ToEncodableList() const {
+  EncodableList list;
+  list.reserve(4);
+  list.push_back(EncodableValue(key_));
+  list.push_back(EncodableValue(value_));
+  list.push_back(updated_at_ ? EncodableValue(*updated_at_) : EncodableValue());
+  list.push_back(updated_by_ ? EncodableValue(*updated_by_) : EncodableValue());
+  return list;
+}
+
+SharedPreference SharedPreference::FromEncodableList(const EncodableList& list) {
+  SharedPreference decoded(
+    std::get<std::string>(list[0]),
+    std::get<std::string>(list[1]));
+  auto& encodable_updated_at = list[2];
+  if (!encodable_updated_at.IsNull()) {
+    decoded.set_updated_at(std::get<int64_t>(encodable_updated_at));
+  }
+  auto& encodable_updated_by = list[3];
+  if (!encodable_updated_by.IsNull()) {
+    decoded.set_updated_by(std::get<std::string>(encodable_updated_by));
+  }
+  return decoded;
+}
+
+bool SharedPreference::operator==(const SharedPreference& other) const {
+  return PigeonInternalDeepEquals(key_, other.key_) && PigeonInternalDeepEquals(value_, other.value_) && PigeonInternalDeepEquals(updated_at_, other.updated_at_) && PigeonInternalDeepEquals(updated_by_, other.updated_by_);
+}
+
+bool SharedPreference::operator!=(const SharedPreference& other) const {
+  return !(*this == other);
+}
+
+size_t SharedPreference::Hash() const {
+  size_t result = 1;
+  result = result * 31 + PigeonInternalDeepHash(key_);
+  result = result * 31 + PigeonInternalDeepHash(value_);
+  result = result * 31 + PigeonInternalDeepHash(updated_at_);
+  result = result * 31 + PigeonInternalDeepHash(updated_by_);
+  return result;
+}
+
+std::ostream& operator<<(
+  std::ostream& os,
+  const SharedPreference& obj) {
+  os << "SharedPreference(";
+  os << "key: ";
+  os << PigeonInternalToString(obj.key_);
+  os << ", value: ";
+  os << PigeonInternalToString(obj.value_);
+  os << ", updated_at: ";
+  if (obj.updated_at_) {
+    os << PigeonInternalToString(*obj.updated_at_);
+  }
+  else {
+    os << "null";
+  }
+  os << ", updated_by: ";
+  if (obj.updated_by_) {
+    os << PigeonInternalToString(*obj.updated_by_);
+  }
+  else {
+    os << "null";
+  }
+  os << ")";
+  return os;
+}
+
+size_t PigeonInternalDeepHash(const SharedPreference& v) {
+  return v.Hash();
+}
+
+// SharedCollection
+
+SharedCollection::SharedCollection(
   const std::string& name,
   int64_t created_at,
   const std::string& created_by_package,
@@ -570,43 +683,43 @@ CollectionData::CollectionData(
     created_by_package_(created_by_package),
     record_count_(record_count) {}
 
-const std::string& CollectionData::name() const {
+const std::string& SharedCollection::name() const {
   return name_;
 }
 
-void CollectionData::set_name(std::string_view value_arg) {
+void SharedCollection::set_name(std::string_view value_arg) {
   name_ = value_arg;
 }
 
 
-int64_t CollectionData::created_at() const {
+int64_t SharedCollection::created_at() const {
   return created_at_;
 }
 
-void CollectionData::set_created_at(int64_t value_arg) {
+void SharedCollection::set_created_at(int64_t value_arg) {
   created_at_ = value_arg;
 }
 
 
-const std::string& CollectionData::created_by_package() const {
+const std::string& SharedCollection::created_by_package() const {
   return created_by_package_;
 }
 
-void CollectionData::set_created_by_package(std::string_view value_arg) {
+void SharedCollection::set_created_by_package(std::string_view value_arg) {
   created_by_package_ = value_arg;
 }
 
 
-int64_t CollectionData::record_count() const {
+int64_t SharedCollection::record_count() const {
   return record_count_;
 }
 
-void CollectionData::set_record_count(int64_t value_arg) {
+void SharedCollection::set_record_count(int64_t value_arg) {
   record_count_ = value_arg;
 }
 
 
-EncodableList CollectionData::ToEncodableList() const {
+EncodableList SharedCollection::ToEncodableList() const {
   EncodableList list;
   list.reserve(4);
   list.push_back(EncodableValue(name_));
@@ -616,8 +729,8 @@ EncodableList CollectionData::ToEncodableList() const {
   return list;
 }
 
-CollectionData CollectionData::FromEncodableList(const EncodableList& list) {
-  CollectionData decoded(
+SharedCollection SharedCollection::FromEncodableList(const EncodableList& list) {
+  SharedCollection decoded(
     std::get<std::string>(list[0]),
     std::get<int64_t>(list[1]),
     std::get<std::string>(list[2]),
@@ -625,15 +738,15 @@ CollectionData CollectionData::FromEncodableList(const EncodableList& list) {
   return decoded;
 }
 
-bool CollectionData::operator==(const CollectionData& other) const {
+bool SharedCollection::operator==(const SharedCollection& other) const {
   return PigeonInternalDeepEquals(name_, other.name_) && PigeonInternalDeepEquals(created_at_, other.created_at_) && PigeonInternalDeepEquals(created_by_package_, other.created_by_package_) && PigeonInternalDeepEquals(record_count_, other.record_count_);
 }
 
-bool CollectionData::operator!=(const CollectionData& other) const {
+bool SharedCollection::operator!=(const SharedCollection& other) const {
   return !(*this == other);
 }
 
-size_t CollectionData::Hash() const {
+size_t SharedCollection::Hash() const {
   size_t result = 1;
   result = result * 31 + PigeonInternalDeepHash(name_);
   result = result * 31 + PigeonInternalDeepHash(created_at_);
@@ -644,8 +757,8 @@ size_t CollectionData::Hash() const {
 
 std::ostream& operator<<(
   std::ostream& os,
-  const CollectionData& obj) {
-  os << "CollectionData(";
+  const SharedCollection& obj) {
+  os << "SharedCollection(";
   os << "name: ";
   os << PigeonInternalToString(obj.name_);
   os << ", created_at: ";
@@ -658,7 +771,7 @@ std::ostream& operator<<(
   return os;
 }
 
-size_t PigeonInternalDeepHash(const CollectionData& v) {
+size_t PigeonInternalDeepHash(const SharedCollection& v) {
   return v.Hash();
 }
 
@@ -670,13 +783,13 @@ EncodableValue PigeonInternalCodecSerializer::ReadValueOfType(
   ::flutter::ByteStreamReader* stream) const {
   switch (type) {
     case 129: {
-        return CustomEncodableValue(RecordPutRequest::FromEncodableList(std::get<EncodableList>(ReadValue(stream))));
+        return CustomEncodableValue(SharedRecord::FromEncodableList(std::get<EncodableList>(ReadValue(stream))));
       }
     case 130: {
-        return CustomEncodableValue(RecordData::FromEncodableList(std::get<EncodableList>(ReadValue(stream))));
+        return CustomEncodableValue(SharedPreference::FromEncodableList(std::get<EncodableList>(ReadValue(stream))));
       }
     case 131: {
-        return CustomEncodableValue(CollectionData::FromEncodableList(std::get<EncodableList>(ReadValue(stream))));
+        return CustomEncodableValue(SharedCollection::FromEncodableList(std::get<EncodableList>(ReadValue(stream))));
       }
     default:
       return ::flutter::StandardCodecSerializer::ReadValueOfType(type, stream);
@@ -687,19 +800,19 @@ void PigeonInternalCodecSerializer::WriteValue(
   const EncodableValue& value,
   ::flutter::ByteStreamWriter* stream) const {
   if (const CustomEncodableValue* custom_value = std::get_if<CustomEncodableValue>(&value)) {
-    if (custom_value->type() == typeid(RecordPutRequest)) {
+    if (custom_value->type() == typeid(SharedRecord)) {
       stream->WriteByte(129);
-      WriteValue(EncodableValue(std::any_cast<RecordPutRequest>(*custom_value).ToEncodableList()), stream);
+      WriteValue(EncodableValue(std::any_cast<SharedRecord>(*custom_value).ToEncodableList()), stream);
       return;
     }
-    if (custom_value->type() == typeid(RecordData)) {
+    if (custom_value->type() == typeid(SharedPreference)) {
       stream->WriteByte(130);
-      WriteValue(EncodableValue(std::any_cast<RecordData>(*custom_value).ToEncodableList()), stream);
+      WriteValue(EncodableValue(std::any_cast<SharedPreference>(*custom_value).ToEncodableList()), stream);
       return;
     }
-    if (custom_value->type() == typeid(CollectionData)) {
+    if (custom_value->type() == typeid(SharedCollection)) {
       stream->WriteByte(131);
-      WriteValue(EncodableValue(std::any_cast<CollectionData>(*custom_value).ToEncodableList()), stream);
+      WriteValue(EncodableValue(std::any_cast<SharedCollection>(*custom_value).ToEncodableList()), stream);
       return;
     }
   }
@@ -724,68 +837,19 @@ void SharedDatabaseApi::SetUp(
   const std::string& message_channel_suffix) {
   const std::string prepended_suffix = message_channel_suffix.length() > 0 ? std::string(".") + message_channel_suffix : "";
   {
-    BasicMessageChannel<> channel(binary_messenger, "dev.flutter.pigeon.shared_database.SharedDatabaseApi.prepareStorageAccess" + prepended_suffix, &GetCodec());
+    BasicMessageChannel<> channel(binary_messenger, "dev.flutter.pigeon.shared_database.SharedDatabaseApi.open" + prepended_suffix, &GetCodec());
     if (api != nullptr) {
       channel.SetMessageHandler([api](const EncodableValue& message, const ::flutter::MessageReply<EncodableValue>& reply) {
         try {
-          api->PrepareStorageAccess([reply](ErrorOr<bool>&& output) {
-            if (output.has_error()) {
-              reply(WrapError(output.error()));
+          api->Open([reply](std::optional<FlutterError>&& output) {
+            if (output.has_value()) {
+              reply(WrapError(output.value()));
               return;
             }
             EncodableList wrapped;
-            wrapped.push_back(EncodableValue(std::move(output).TakeValue()));
+            wrapped.push_back(EncodableValue());
             reply(EncodableValue(std::move(wrapped)));
           });
-        } catch (const std::exception& exception) {
-          reply(WrapError(exception.what()));
-        }
-      });
-    } else {
-      channel.SetMessageHandler(nullptr);
-    }
-  }
-  {
-    BasicMessageChannel<> channel(binary_messenger, "dev.flutter.pigeon.shared_database.SharedDatabaseApi.initialize" + prepended_suffix, &GetCodec());
-    if (api != nullptr) {
-      channel.SetMessageHandler([api](const EncodableValue& message, const ::flutter::MessageReply<EncodableValue>& reply) {
-        try {
-          std::optional<FlutterError> output = api->Initialize();
-          if (output.has_value()) {
-            reply(WrapError(output.value()));
-            return;
-          }
-          EncodableList wrapped;
-          wrapped.push_back(EncodableValue());
-          reply(EncodableValue(std::move(wrapped)));
-        } catch (const std::exception& exception) {
-          reply(WrapError(exception.what()));
-        }
-      });
-    } else {
-      channel.SetMessageHandler(nullptr);
-    }
-  }
-  {
-    BasicMessageChannel<> channel(binary_messenger, "dev.flutter.pigeon.shared_database.SharedDatabaseApi.ensureCollection" + prepended_suffix, &GetCodec());
-    if (api != nullptr) {
-      channel.SetMessageHandler([api](const EncodableValue& message, const ::flutter::MessageReply<EncodableValue>& reply) {
-        try {
-          const auto& args = std::get<EncodableList>(message);
-          const auto& encodable_name_arg = args.at(0);
-          if (encodable_name_arg.IsNull()) {
-            reply(WrapError("name_arg unexpectedly null."));
-            return;
-          }
-          const auto& name_arg = std::get<std::string>(encodable_name_arg);
-          std::optional<FlutterError> output = api->EnsureCollection(name_arg);
-          if (output.has_value()) {
-            reply(WrapError(output.value()));
-            return;
-          }
-          EncodableList wrapped;
-          wrapped.push_back(EncodableValue());
-          reply(EncodableValue(std::move(wrapped)));
         } catch (const std::exception& exception) {
           reply(WrapError(exception.what()));
         }
@@ -878,47 +942,18 @@ void SharedDatabaseApi::SetUp(
     }
   }
   {
-    BasicMessageChannel<> channel(binary_messenger, "dev.flutter.pigeon.shared_database.SharedDatabaseApi.getCollectionsDetailed" + prepended_suffix, &GetCodec());
-    if (api != nullptr) {
-      channel.SetMessageHandler([api](const EncodableValue& message, const ::flutter::MessageReply<EncodableValue>& reply) {
-        try {
-          ErrorOr<EncodableList> output = api->GetCollectionsDetailed();
-          if (output.has_error()) {
-            reply(WrapError(output.error()));
-            return;
-          }
-          EncodableList wrapped;
-          wrapped.push_back(EncodableValue(std::move(output).TakeValue()));
-          reply(EncodableValue(std::move(wrapped)));
-        } catch (const std::exception& exception) {
-          reply(WrapError(exception.what()));
-        }
-      });
-    } else {
-      channel.SetMessageHandler(nullptr);
-    }
-  }
-  {
     BasicMessageChannel<> channel(binary_messenger, "dev.flutter.pigeon.shared_database.SharedDatabaseApi.put" + prepended_suffix, &GetCodec());
     if (api != nullptr) {
       channel.SetMessageHandler([api](const EncodableValue& message, const ::flutter::MessageReply<EncodableValue>& reply) {
         try {
           const auto& args = std::get<EncodableList>(message);
-          const auto& encodable_collection_arg = args.at(0);
-          if (encodable_collection_arg.IsNull()) {
-            reply(WrapError("collection_arg unexpectedly null."));
+          const auto& encodable_record_arg = args.at(0);
+          if (encodable_record_arg.IsNull()) {
+            reply(WrapError("record_arg unexpectedly null."));
             return;
           }
-          const auto& collection_arg = std::get<std::string>(encodable_collection_arg);
-          const auto& encodable_id_arg = args.at(1);
-          const auto* id_arg = std::get_if<std::string>(&encodable_id_arg);
-          const auto& encodable_data_json_arg = args.at(2);
-          if (encodable_data_json_arg.IsNull()) {
-            reply(WrapError("data_json_arg unexpectedly null."));
-            return;
-          }
-          const auto& data_json_arg = std::get<std::string>(encodable_data_json_arg);
-          ErrorOr<std::string> output = api->Put(collection_arg, id_arg, data_json_arg);
+          const auto& record_arg = std::any_cast<const SharedRecord&>(std::get<CustomEncodableValue>(encodable_record_arg));
+          ErrorOr<std::string> output = api->Put(record_arg);
           if (output.has_error()) {
             reply(WrapError(output.error()));
             return;
@@ -940,19 +975,13 @@ void SharedDatabaseApi::SetUp(
       channel.SetMessageHandler([api](const EncodableValue& message, const ::flutter::MessageReply<EncodableValue>& reply) {
         try {
           const auto& args = std::get<EncodableList>(message);
-          const auto& encodable_collection_arg = args.at(0);
-          if (encodable_collection_arg.IsNull()) {
-            reply(WrapError("collection_arg unexpectedly null."));
-            return;
-          }
-          const auto& collection_arg = std::get<std::string>(encodable_collection_arg);
-          const auto& encodable_records_arg = args.at(1);
+          const auto& encodable_records_arg = args.at(0);
           if (encodable_records_arg.IsNull()) {
             reply(WrapError("records_arg unexpectedly null."));
             return;
           }
           const auto& records_arg = std::get<EncodableList>(encodable_records_arg);
-          ErrorOr<EncodableList> output = api->PutMany(collection_arg, records_arg);
+          ErrorOr<EncodableList> output = api->PutMany(records_arg);
           if (output.has_error()) {
             reply(WrapError(output.error()));
             return;
@@ -974,25 +1003,13 @@ void SharedDatabaseApi::SetUp(
       channel.SetMessageHandler([api](const EncodableValue& message, const ::flutter::MessageReply<EncodableValue>& reply) {
         try {
           const auto& args = std::get<EncodableList>(message);
-          const auto& encodable_collection_arg = args.at(0);
-          if (encodable_collection_arg.IsNull()) {
-            reply(WrapError("collection_arg unexpectedly null."));
+          const auto& encodable_record_arg = args.at(0);
+          if (encodable_record_arg.IsNull()) {
+            reply(WrapError("record_arg unexpectedly null."));
             return;
           }
-          const auto& collection_arg = std::get<std::string>(encodable_collection_arg);
-          const auto& encodable_id_arg = args.at(1);
-          if (encodable_id_arg.IsNull()) {
-            reply(WrapError("id_arg unexpectedly null."));
-            return;
-          }
-          const auto& id_arg = std::get<std::string>(encodable_id_arg);
-          const auto& encodable_data_json_arg = args.at(2);
-          if (encodable_data_json_arg.IsNull()) {
-            reply(WrapError("data_json_arg unexpectedly null."));
-            return;
-          }
-          const auto& data_json_arg = std::get<std::string>(encodable_data_json_arg);
-          ErrorOr<std::string> output = api->Patch(collection_arg, id_arg, data_json_arg);
+          const auto& record_arg = std::any_cast<const SharedRecord&>(std::get<CustomEncodableValue>(encodable_record_arg));
+          ErrorOr<std::string> output = api->Patch(record_arg);
           if (output.has_error()) {
             reply(WrapError(output.error()));
             return;
@@ -1026,7 +1043,7 @@ void SharedDatabaseApi::SetUp(
             return;
           }
           const auto& id_arg = std::get<std::string>(encodable_id_arg);
-          ErrorOr<std::optional<RecordData>> output = api->GetById(collection_arg, id_arg);
+          ErrorOr<std::optional<SharedRecord>> output = api->GetById(collection_arg, id_arg);
           if (output.has_error()) {
             reply(WrapError(output.error()));
             return;
@@ -1142,7 +1159,7 @@ void SharedDatabaseApi::SetUp(
     }
   }
   {
-    BasicMessageChannel<> channel(binary_messenger, "dev.flutter.pigeon.shared_database.SharedDatabaseApi.getPreferenceValue" + prepended_suffix, &GetCodec());
+    BasicMessageChannel<> channel(binary_messenger, "dev.flutter.pigeon.shared_database.SharedDatabaseApi.getPreference" + prepended_suffix, &GetCodec());
     if (api != nullptr) {
       channel.SetMessageHandler([api](const EncodableValue& message, const ::flutter::MessageReply<EncodableValue>& reply) {
         try {
@@ -1153,7 +1170,7 @@ void SharedDatabaseApi::SetUp(
             return;
           }
           const auto& key_arg = std::get<std::string>(encodable_key_arg);
-          ErrorOr<std::optional<std::string>> output = api->GetPreferenceValue(key_arg);
+          ErrorOr<std::optional<SharedPreference>> output = api->GetPreference(key_arg);
           if (output.has_error()) {
             reply(WrapError(output.error()));
             return;
@@ -1161,7 +1178,7 @@ void SharedDatabaseApi::SetUp(
           EncodableList wrapped;
           auto output_optional = std::move(output).TakeValue();
           if (output_optional) {
-            wrapped.push_back(EncodableValue(std::move(output_optional).value()));
+            wrapped.push_back(CustomEncodableValue(std::move(output_optional).value()));
           } else {
             wrapped.push_back(EncodableValue());
           }
@@ -1175,24 +1192,18 @@ void SharedDatabaseApi::SetUp(
     }
   }
   {
-    BasicMessageChannel<> channel(binary_messenger, "dev.flutter.pigeon.shared_database.SharedDatabaseApi.setPreferenceValue" + prepended_suffix, &GetCodec());
+    BasicMessageChannel<> channel(binary_messenger, "dev.flutter.pigeon.shared_database.SharedDatabaseApi.setPreference" + prepended_suffix, &GetCodec());
     if (api != nullptr) {
       channel.SetMessageHandler([api](const EncodableValue& message, const ::flutter::MessageReply<EncodableValue>& reply) {
         try {
           const auto& args = std::get<EncodableList>(message);
-          const auto& encodable_key_arg = args.at(0);
-          if (encodable_key_arg.IsNull()) {
-            reply(WrapError("key_arg unexpectedly null."));
+          const auto& encodable_preference_arg = args.at(0);
+          if (encodable_preference_arg.IsNull()) {
+            reply(WrapError("preference_arg unexpectedly null."));
             return;
           }
-          const auto& key_arg = std::get<std::string>(encodable_key_arg);
-          const auto& encodable_value_arg = args.at(1);
-          if (encodable_value_arg.IsNull()) {
-            reply(WrapError("value_arg unexpectedly null."));
-            return;
-          }
-          const auto& value_arg = std::get<std::string>(encodable_value_arg);
-          std::optional<FlutterError> output = api->SetPreferenceValue(key_arg, value_arg);
+          const auto& preference_arg = std::any_cast<const SharedPreference&>(std::get<CustomEncodableValue>(encodable_preference_arg));
+          std::optional<FlutterError> output = api->SetPreference(preference_arg);
           if (output.has_value()) {
             reply(WrapError(output.value()));
             return;

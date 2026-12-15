@@ -30,6 +30,13 @@ struct CollectionDetail {
   int record_count = 0;
 };
 
+struct PreferenceRow {
+  std::string key;
+  std::string value;
+  int64_t updated_at = 0;
+  std::string updated_by_package;
+};
+
 class SharedDatabaseHelper {
  public:
   static SharedDatabaseHelper& Instance();
@@ -40,8 +47,6 @@ class SharedDatabaseHelper {
   bool IsHost() const { return is_host_; }
   const std::string& CallerPackage() const { return caller_package_; }
 
-  void EnsureCollection(const std::string& name);
-  std::vector<std::string> ListCollectionNames();
   std::vector<CollectionDetail> ListCollectionsDetailed();
 
   std::string UpsertRecord(const std::string& collection, const std::string& id,
@@ -65,10 +70,10 @@ class SharedDatabaseHelper {
 
   // — Preferences —
 
-  std::optional<std::string> GetPreferenceValue(const std::string& key);
-  void SetPreferenceValue(const std::string& key, const std::string& value);
+  std::optional<PreferenceRow> GetPreference(const std::string& key);
+  void SetPreference(const std::string& key, const std::string& value);
   void RemovePreference(const std::string& key);
-  std::vector<std::string> ListPreferenceKeys();
+  std::vector<PreferenceRow> ListPreferences();
 
   void RenameCollection(const std::string& from, const std::string& to);
   void DeleteCollection(const std::string& name);

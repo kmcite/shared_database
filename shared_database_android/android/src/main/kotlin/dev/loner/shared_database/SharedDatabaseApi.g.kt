@@ -198,68 +198,34 @@ class FlutterError (
   val details: Any? = null
 ) : RuntimeException()
 
-/** Generated class from Pigeon that represents data sent in messages. */
-data class RecordPutRequest (
+/**
+ * Wire DTO for a single record. See [SharedDatabaseApi] for field semantics.
+ *
+ * Generated class from Pigeon that represents data sent in messages.
+ */
+data class SharedRecord (
+  /** Record id. Null on write → native generates one; always set on reads. */
   val id: String? = null,
-  val dataJson: String
-)
- {
-  companion object {
-    fun fromList(pigeonVar_list: List<Any?>): RecordPutRequest {
-      val id = pigeonVar_list[0] as String?
-      val dataJson = pigeonVar_list[1] as String
-      return RecordPutRequest(id, dataJson)
-    }
-  }
-  fun toList(): List<Any?> {
-    return listOf(
-      id,
-      dataJson,
-    )
-  }
-  override fun equals(other: Any?): Boolean {
-    if (other == null || other.javaClass != javaClass) {
-      return false
-    }
-    if (this === other) {
-      return true
-    }
-    val other = other as RecordPutRequest
-    return SharedDatabaseApiPigeonUtils.deepEquals(this.id, other.id) && SharedDatabaseApiPigeonUtils.deepEquals(this.dataJson, other.dataJson)
-  }
-
-  override fun hashCode(): Int {
-    var result = javaClass.hashCode()
-    result = 31 * result + SharedDatabaseApiPigeonUtils.deepHash(this.id)
-    result = 31 * result + SharedDatabaseApiPigeonUtils.deepHash(this.dataJson)
-    return result
-  }
-  override fun toString(): String {
-    return "RecordPutRequest(id=$id, dataJson=$dataJson)"
-  }
-}
-
-/** Generated class from Pigeon that represents data sent in messages. */
-data class RecordData (
-  val id: String,
   val collection: String,
+  /** JSON document body (the stored fields, without the reserved `id` key). */
   val dataJson: String,
-  val createdAt: Long,
-  val updatedAt: Long,
-  val createdBy: String,
-  val updatedBy: String
+  /** Read-only metadata — populated by reads, ignored on writes. */
+  val createdAt: Long? = null,
+  val updatedAt: Long? = null,
+  val createdBy: String? = null,
+  val updatedBy: String? = null
 )
  {
   companion object {
-    fun fromList(pigeonVar_list: List<Any?>): RecordData {
-      val id = pigeonVar_list[0] as String
+    fun fromList(pigeonVar_list: List<Any?>): SharedRecord {
+      val id = pigeonVar_list[0] as String?
       val collection = pigeonVar_list[1] as String
       val dataJson = pigeonVar_list[2] as String
-      val createdAt = pigeonVar_list[3] as Long
-      val updatedAt = pigeonVar_list[4] as Long
-      val createdBy = pigeonVar_list[5] as String
-      val updatedBy = pigeonVar_list[6] as String
-      return RecordData(id, collection, dataJson, createdAt, updatedAt, createdBy, updatedBy)
+      val createdAt = pigeonVar_list[3] as Long?
+      val updatedAt = pigeonVar_list[4] as Long?
+      val createdBy = pigeonVar_list[5] as String?
+      val updatedBy = pigeonVar_list[6] as String?
+      return SharedRecord(id, collection, dataJson, createdAt, updatedAt, createdBy, updatedBy)
     }
   }
   fun toList(): List<Any?> {
@@ -280,7 +246,7 @@ data class RecordData (
     if (this === other) {
       return true
     }
-    val other = other as RecordData
+    val other = other as SharedRecord
     return SharedDatabaseApiPigeonUtils.deepEquals(this.id, other.id) && SharedDatabaseApiPigeonUtils.deepEquals(this.collection, other.collection) && SharedDatabaseApiPigeonUtils.deepEquals(this.dataJson, other.dataJson) && SharedDatabaseApiPigeonUtils.deepEquals(this.createdAt, other.createdAt) && SharedDatabaseApiPigeonUtils.deepEquals(this.updatedAt, other.updatedAt) && SharedDatabaseApiPigeonUtils.deepEquals(this.createdBy, other.createdBy) && SharedDatabaseApiPigeonUtils.deepEquals(this.updatedBy, other.updatedBy)
   }
 
@@ -296,12 +262,67 @@ data class RecordData (
     return result
   }
   override fun toString(): String {
-    return "RecordData(id=$id, collection=$collection, dataJson=$dataJson, createdAt=$createdAt, updatedAt=$updatedAt, createdBy=$createdBy, updatedBy=$updatedBy)"
+    return "SharedRecord(id=$id, collection=$collection, dataJson=$dataJson, createdAt=$createdAt, updatedAt=$updatedAt, createdBy=$createdBy, updatedBy=$updatedBy)"
+  }
+}
+
+/**
+ * Wire DTO for a single preference entry. See [SharedDatabaseApi] for field
+ * semantics.
+ *
+ * Generated class from Pigeon that represents data sent in messages.
+ */
+data class SharedPreference (
+  val key: String,
+  val value: String,
+  /** Read-only metadata — populated by reads, ignored on writes. */
+  val updatedAt: Long? = null,
+  val updatedBy: String? = null
+)
+ {
+  companion object {
+    fun fromList(pigeonVar_list: List<Any?>): SharedPreference {
+      val key = pigeonVar_list[0] as String
+      val value = pigeonVar_list[1] as String
+      val updatedAt = pigeonVar_list[2] as Long?
+      val updatedBy = pigeonVar_list[3] as String?
+      return SharedPreference(key, value, updatedAt, updatedBy)
+    }
+  }
+  fun toList(): List<Any?> {
+    return listOf(
+      key,
+      value,
+      updatedAt,
+      updatedBy,
+    )
+  }
+  override fun equals(other: Any?): Boolean {
+    if (other == null || other.javaClass != javaClass) {
+      return false
+    }
+    if (this === other) {
+      return true
+    }
+    val other = other as SharedPreference
+    return SharedDatabaseApiPigeonUtils.deepEquals(this.key, other.key) && SharedDatabaseApiPigeonUtils.deepEquals(this.value, other.value) && SharedDatabaseApiPigeonUtils.deepEquals(this.updatedAt, other.updatedAt) && SharedDatabaseApiPigeonUtils.deepEquals(this.updatedBy, other.updatedBy)
+  }
+
+  override fun hashCode(): Int {
+    var result = javaClass.hashCode()
+    result = 31 * result + SharedDatabaseApiPigeonUtils.deepHash(this.key)
+    result = 31 * result + SharedDatabaseApiPigeonUtils.deepHash(this.value)
+    result = 31 * result + SharedDatabaseApiPigeonUtils.deepHash(this.updatedAt)
+    result = 31 * result + SharedDatabaseApiPigeonUtils.deepHash(this.updatedBy)
+    return result
+  }
+  override fun toString(): String {
+    return "SharedPreference(key=$key, value=$value, updatedAt=$updatedAt, updatedBy=$updatedBy)"
   }
 }
 
 /** Generated class from Pigeon that represents data sent in messages. */
-data class CollectionData (
+data class SharedCollection (
   val name: String,
   val createdAt: Long,
   val createdByPackage: String,
@@ -309,12 +330,12 @@ data class CollectionData (
 )
  {
   companion object {
-    fun fromList(pigeonVar_list: List<Any?>): CollectionData {
+    fun fromList(pigeonVar_list: List<Any?>): SharedCollection {
       val name = pigeonVar_list[0] as String
       val createdAt = pigeonVar_list[1] as Long
       val createdByPackage = pigeonVar_list[2] as String
       val recordCount = pigeonVar_list[3] as Long
-      return CollectionData(name, createdAt, createdByPackage, recordCount)
+      return SharedCollection(name, createdAt, createdByPackage, recordCount)
     }
   }
   fun toList(): List<Any?> {
@@ -332,7 +353,7 @@ data class CollectionData (
     if (this === other) {
       return true
     }
-    val other = other as CollectionData
+    val other = other as SharedCollection
     return SharedDatabaseApiPigeonUtils.deepEquals(this.name, other.name) && SharedDatabaseApiPigeonUtils.deepEquals(this.createdAt, other.createdAt) && SharedDatabaseApiPigeonUtils.deepEquals(this.createdByPackage, other.createdByPackage) && SharedDatabaseApiPigeonUtils.deepEquals(this.recordCount, other.recordCount)
   }
 
@@ -345,7 +366,7 @@ data class CollectionData (
     return result
   }
   override fun toString(): String {
-    return "CollectionData(name=$name, createdAt=$createdAt, createdByPackage=$createdByPackage, recordCount=$recordCount)"
+    return "SharedCollection(name=$name, createdAt=$createdAt, createdByPackage=$createdByPackage, recordCount=$recordCount)"
   }
 }
 private open class SharedDatabaseApiPigeonCodec : StandardMessageCodec() {
@@ -353,17 +374,17 @@ private open class SharedDatabaseApiPigeonCodec : StandardMessageCodec() {
     return when (type) {
       129.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          RecordPutRequest.fromList(it)
+          SharedRecord.fromList(it)
         }
       }
       130.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          RecordData.fromList(it)
+          SharedPreference.fromList(it)
         }
       }
       131.toByte() -> {
         (readValue(buffer) as? List<Any?>)?.let {
-          CollectionData.fromList(it)
+          SharedCollection.fromList(it)
         }
       }
       else -> super.readValueOfType(type, buffer)
@@ -371,15 +392,15 @@ private open class SharedDatabaseApiPigeonCodec : StandardMessageCodec() {
   }
   override fun writeValue(stream: ByteArrayOutputStream, value: Any?)   {
     when (value) {
-      is RecordPutRequest -> {
+      is SharedRecord -> {
         stream.write(129)
         writeValue(stream, value.toList())
       }
-      is RecordData -> {
+      is SharedPreference -> {
         stream.write(130)
         writeValue(stream, value.toList())
       }
-      is CollectionData -> {
+      is SharedCollection -> {
         stream.write(131)
         writeValue(stream, value.toList())
       }
@@ -392,32 +413,54 @@ private open class SharedDatabaseApiPigeonCodec : StandardMessageCodec() {
 /** Generated interface from Pigeon that represents a handler of messages from Flutter. */
 interface SharedDatabaseApi {
   /**
-   * Android: runtime storage / all-files access for the shared Documents path.
-   * Windows: no-op (always true).
+   * Prepares storage access and opens the shared database.
+   *
+   * Android: ensures runtime storage / all-files access for the shared
+   * Documents path (may prompt), then opens the database.
+   * Windows: opens the database (no permission step).
+   *
+   * Throws when access is denied or the database cannot be opened.
    */
-  suspend fun prepareStorageAccess(): Boolean
-  fun initialize()
-  fun ensureCollection(name: String)
-  fun getCollections(): List<String>
+  suspend fun open()
+  /** All collections with metadata (name, creation info, record count). */
+  fun getCollections(): List<SharedCollection>
   fun renameCollection(from: String, to: String)
   fun removeCollection(name: String)
-  fun getCollectionsDetailed(): List<CollectionData>
-  /** Upserts a record (creates or updates if ID exists). Returns record id. */
-  fun put(collection: String, id: String?, dataJson: String): String
-  /** Batch upserts multiple records in a single transaction. */
-  fun putMany(collection: String, records: List<RecordPutRequest>): List<String>
-  /** Partially updates an existing record's JSON data. */
-  fun patch(collection: String, id: String, dataJson: String): String
-  fun getById(collection: String, id: String): RecordData?
-  /** Retrieves records for a collection with optional pagination. */
-  fun getAll(collection: String, limit: Long?, offset: Long?): List<RecordData>
+  /**
+   * Upserts a record (creates or updates if [SharedRecord.id] exists).
+   * Returns the record id — the supplied id, or a generated one when null.
+   */
+  fun put(record: SharedRecord): String
+  /**
+   * Batch upserts in a single native transaction per collection.
+   * Returns ids in the same order as [records].
+   */
+  fun putMany(records: List<SharedRecord>): List<String>
+  /**
+   * Partially updates an existing record: top-level keys of
+   * [SharedRecord.dataJson] are merged into the stored JSON (patch values
+   * win). [SharedRecord.id] must be non-null. Returns the record id.
+   */
+  fun patch(record: SharedRecord): String
+  fun getById(collection: String, id: String): SharedRecord?
+  /**
+   * Retrieves records for a collection with optional pagination
+   * ([limit] / [offset], pass null for no pagination).
+   */
+  fun getAll(collection: String, limit: Long?, offset: Long?): List<SharedRecord>
   fun removeById(collection: String, id: String)
   /** Clears all records in [collection] without deleting the collection itself. */
   fun removeAll(collection: String)
-  fun getPreferenceValue(key: String): String?
-  fun setPreferenceValue(key: String, value: String)
+  /** The stored preference for [key], or null when unset. */
+  fun getPreference(key: String): SharedPreference?
+  /**
+   * Creates or updates a preference. [SharedPreference.key] and
+   * [SharedPreference.value] are required; metadata is set natively.
+   */
+  fun setPreference(preference: SharedPreference)
   fun removePreference(key: String)
-  fun getPreferences(): List<String>
+  /** All stored preferences ordered by key. */
+  fun getPreferences(): List<SharedPreference>
 
   companion object {
     /** The codec used by SharedDatabaseApi. */
@@ -429,51 +472,18 @@ interface SharedDatabaseApi {
     fun setUp(binaryMessenger: BinaryMessenger, api: SharedDatabaseApi?, messageChannelSuffix: String = "") {
       val separatedMessageChannelSuffix = if (messageChannelSuffix.isNotEmpty()) ".$messageChannelSuffix" else ""
       run {
-        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.shared_database.SharedDatabaseApi.prepareStorageAccess$separatedMessageChannelSuffix", codec)
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.shared_database.SharedDatabaseApi.open$separatedMessageChannelSuffix", codec)
         if (api != null) {
           channel.setMessageHandler { _, reply ->
             CoroutineScope(Dispatchers.Main).launch {
               val wrapped: List<Any?> = try {
-                listOf(api.prepareStorageAccess())
+                api.open()
+                listOf(null)
               } catch (exception: Throwable) {
                 SharedDatabaseApiPigeonUtils.wrapError(exception)
               }
               reply.reply(wrapped)
             }
-          }
-        } else {
-          channel.setMessageHandler(null)
-        }
-      }
-      run {
-        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.shared_database.SharedDatabaseApi.initialize$separatedMessageChannelSuffix", codec)
-        if (api != null) {
-          channel.setMessageHandler { _, reply ->
-            val wrapped: List<Any?> = try {
-              api.initialize()
-              listOf(null)
-            } catch (exception: Throwable) {
-              SharedDatabaseApiPigeonUtils.wrapError(exception)
-            }
-            reply.reply(wrapped)
-          }
-        } else {
-          channel.setMessageHandler(null)
-        }
-      }
-      run {
-        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.shared_database.SharedDatabaseApi.ensureCollection$separatedMessageChannelSuffix", codec)
-        if (api != null) {
-          channel.setMessageHandler { message, reply ->
-            val args = message as List<Any?>
-            val nameArg = args[0] as String
-            val wrapped: List<Any?> = try {
-              api.ensureCollection(nameArg)
-              listOf(null)
-            } catch (exception: Throwable) {
-              SharedDatabaseApiPigeonUtils.wrapError(exception)
-            }
-            reply.reply(wrapped)
           }
         } else {
           channel.setMessageHandler(null)
@@ -532,30 +542,13 @@ interface SharedDatabaseApi {
         }
       }
       run {
-        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.shared_database.SharedDatabaseApi.getCollectionsDetailed$separatedMessageChannelSuffix", codec)
-        if (api != null) {
-          channel.setMessageHandler { _, reply ->
-            val wrapped: List<Any?> = try {
-              listOf(api.getCollectionsDetailed())
-            } catch (exception: Throwable) {
-              SharedDatabaseApiPigeonUtils.wrapError(exception)
-            }
-            reply.reply(wrapped)
-          }
-        } else {
-          channel.setMessageHandler(null)
-        }
-      }
-      run {
         val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.shared_database.SharedDatabaseApi.put$separatedMessageChannelSuffix", codec)
         if (api != null) {
           channel.setMessageHandler { message, reply ->
             val args = message as List<Any?>
-            val collectionArg = args[0] as String
-            val idArg = args[1] as String?
-            val dataJsonArg = args[2] as String
+            val recordArg = args[0] as SharedRecord
             val wrapped: List<Any?> = try {
-              listOf(api.put(collectionArg, idArg, dataJsonArg))
+              listOf(api.put(recordArg))
             } catch (exception: Throwable) {
               SharedDatabaseApiPigeonUtils.wrapError(exception)
             }
@@ -570,10 +563,9 @@ interface SharedDatabaseApi {
         if (api != null) {
           channel.setMessageHandler { message, reply ->
             val args = message as List<Any?>
-            val collectionArg = args[0] as String
-            val recordsArg = args[1] as List<RecordPutRequest>
+            val recordsArg = args[0] as List<SharedRecord>
             val wrapped: List<Any?> = try {
-              listOf(api.putMany(collectionArg, recordsArg))
+              listOf(api.putMany(recordsArg))
             } catch (exception: Throwable) {
               SharedDatabaseApiPigeonUtils.wrapError(exception)
             }
@@ -588,11 +580,9 @@ interface SharedDatabaseApi {
         if (api != null) {
           channel.setMessageHandler { message, reply ->
             val args = message as List<Any?>
-            val collectionArg = args[0] as String
-            val idArg = args[1] as String
-            val dataJsonArg = args[2] as String
+            val recordArg = args[0] as SharedRecord
             val wrapped: List<Any?> = try {
-              listOf(api.patch(collectionArg, idArg, dataJsonArg))
+              listOf(api.patch(recordArg))
             } catch (exception: Throwable) {
               SharedDatabaseApiPigeonUtils.wrapError(exception)
             }
@@ -677,13 +667,13 @@ interface SharedDatabaseApi {
         }
       }
       run {
-        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.shared_database.SharedDatabaseApi.getPreferenceValue$separatedMessageChannelSuffix", codec)
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.shared_database.SharedDatabaseApi.getPreference$separatedMessageChannelSuffix", codec)
         if (api != null) {
           channel.setMessageHandler { message, reply ->
             val args = message as List<Any?>
             val keyArg = args[0] as String
             val wrapped: List<Any?> = try {
-              listOf(api.getPreferenceValue(keyArg))
+              listOf(api.getPreference(keyArg))
             } catch (exception: Throwable) {
               SharedDatabaseApiPigeonUtils.wrapError(exception)
             }
@@ -694,14 +684,13 @@ interface SharedDatabaseApi {
         }
       }
       run {
-        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.shared_database.SharedDatabaseApi.setPreferenceValue$separatedMessageChannelSuffix", codec)
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.shared_database.SharedDatabaseApi.setPreference$separatedMessageChannelSuffix", codec)
         if (api != null) {
           channel.setMessageHandler { message, reply ->
             val args = message as List<Any?>
-            val keyArg = args[0] as String
-            val valueArg = args[1] as String
+            val preferenceArg = args[0] as SharedPreference
             val wrapped: List<Any?> = try {
-              api.setPreferenceValue(keyArg, valueArg)
+              api.setPreference(preferenceArg)
               listOf(null)
             } catch (exception: Throwable) {
               SharedDatabaseApiPigeonUtils.wrapError(exception)

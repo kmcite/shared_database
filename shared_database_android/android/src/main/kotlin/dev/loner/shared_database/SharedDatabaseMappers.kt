@@ -1,16 +1,23 @@
 package dev.loner.shared_database
 
-internal fun Map<String, String>.toRecordData(collection: String): RecordData = RecordData(
+internal fun Map<String, String>.toSharedRecord(collection: String): SharedRecord = SharedRecord(
     id = this[SharedDatabaseContract.Columns.ID] ?: "",
     collection = collection,
     dataJson = this[SharedDatabaseContract.Columns.DATA] ?: "{}",
-    createdAt = this[SharedDatabaseContract.Columns.CREATED_AT]?.toLongOrNull() ?: 0L,
-    updatedAt = this[SharedDatabaseContract.Columns.UPDATED_AT]?.toLongOrNull() ?: 0L,
-    createdBy = this[SharedDatabaseContract.Columns.CREATED_BY] ?: "",
-    updatedBy = this[SharedDatabaseContract.Columns.UPDATED_BY] ?: "",
+    createdAt = this[SharedDatabaseContract.Columns.CREATED_AT]?.toLongOrNull(),
+    updatedAt = this[SharedDatabaseContract.Columns.UPDATED_AT]?.toLongOrNull(),
+    createdBy = this[SharedDatabaseContract.Columns.CREATED_BY],
+    updatedBy = this[SharedDatabaseContract.Columns.UPDATED_BY],
 )
 
-internal fun Map<String, Any?>.toCollectionData(): CollectionData = CollectionData(
+internal fun Map<String, String>.toSharedPreference(): SharedPreference = SharedPreference(
+    key = this[SharedDatabaseContract.Columns.KEY] ?: "",
+    value = this[SharedDatabaseContract.Columns.VALUE] ?: "",
+    updatedAt = this[SharedDatabaseContract.Columns.UPDATED_AT]?.toLongOrNull(),
+    updatedBy = this[SharedDatabaseContract.Columns.UPDATED_BY],
+)
+
+internal fun Map<String, Any?>.toSharedCollection(): SharedCollection = SharedCollection(
     name = this["name"] as? String ?: "",
     createdAt = (this["createdAt"] as? Number)?.toLong() ?: 0L,
     createdByPackage = this["createdByPackage"] as? String ?: "",
